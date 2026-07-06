@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Unit Economics Blueprint - B2B SaaS Calculator by Oleksandra Hordieieva</title>
+<meta name="description" content="An interactive B2B SaaS unit economics model. CAC, LTV, payback, magic number and a 24-month cohort breakeven projection, built by Oleksandra Hordieieva, Financial and RevOps Analyst.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#f4f1ea;
+  --ink-soft:#c3c9d6;
+  --ink-faint:#8992a3;
+  --bg-0:#090d16;
+  --bg-1:#111726;
+  --bg-2:#161f33;
+  --border:rgba(255,255,255,0.09);
+  --border-soft:rgba(255,255,255,0.05);
+  --gold:#e3bd7d;
+  --gold-bright:#f2d39a;
+  --teal:#7fd9c4;
+  --amber:#f0b755;
+  --coral:#ff8a72;
+  --serif:'Fraunces', Georgia, serif;
+  --sans:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono:'JetBrains Mono', 'Courier New', monospace;
+  --maxw:1040px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--bg-0);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.6;
+  font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+}
+::selection{background:var(--gold); color:#0a0f1a;}
+a{color:var(--gold-bright); text-decoration:none;}
+a:hover{text-decoration:underline;}
+a:focus-visible, button:focus-visible, input:focus-visible{outline:2px solid var(--gold-bright); outline-offset:3px;}
+
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 clamp(22px,5vw,48px);}
+
+h1,h2,h3{font-family:var(--serif); font-weight:500; margin:0 0 0.45em; color:var(--ink);}
+h1{font-size:clamp(2.6rem, 3.6vw + 1.4rem, 4.8rem); line-height:1.04; letter-spacing:-0.015em;}
+h2{font-size:clamp(1.7rem, 1.6vw + 1.1rem, 2.5rem); font-style:italic; letter-spacing:-0.008em; line-height:1.15;}
+h3{font-family:var(--sans); font-weight:600; font-size:0.95rem; letter-spacing:0.03em; color:var(--gold-bright);}
+p{color:var(--ink-soft); font-size:clamp(1rem, 0.25vw + 0.95rem, 1.14rem); line-height:1.75; max-width:60ch;}
+
+.eyebrow{
+  font-family:var(--sans); font-weight:600; font-size:13px; letter-spacing:0.14em; text-transform:uppercase;
+  color:var(--ink-faint); margin-bottom:16px; display:flex; align-items:center; gap:12px;
+}
+.eyebrow b{color:var(--gold-bright);}
+.eyebrow::before{content:''; width:26px; height:1px; background:var(--gold);}
+
+/* ============ NAV ============ */
+header.nav{
+  position:sticky; top:0; z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(9,13,22,0.72);
+  border-bottom:1px solid var(--border-soft);
+}
+.nav-inner{
+  max-width:var(--maxw); margin:0 auto; padding:18px clamp(22px,5vw,48px);
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.brand{font-family:var(--serif); font-size:16px; letter-spacing:0.01em; color:var(--ink); font-style:italic;}
+.brand b{color:var(--gold-bright); font-style:normal;}
+.nav-links{display:flex; gap:26px; font-size:14px; font-weight:500;}
+.nav-links a{color:var(--ink-soft);}
+.nav-links a:hover{color:var(--gold-bright); text-decoration:none;}
+@media (max-width:640px){ .nav-links{display:none;} }
+
+/* ============ HERO ============ */
+.hero{padding:clamp(70px,11vw,130px) 0 clamp(40px,7vw,70px); position:relative; overflow:hidden;}
+.hero-inner{position:relative; z-index:2; max-width:640px;}
+.hero p.lede{font-size:clamp(1.08rem,0.4vw + 1rem,1.28rem); margin-top:18px;}
+.hero-meta{display:flex; flex-wrap:wrap; gap:10px 30px; margin-top:32px; font-size:14px; color:var(--ink-faint);}
+.hero-meta b{color:var(--teal); font-family:var(--mono); font-weight:600;}
+.scrollcue{
+  margin-top:48px; display:inline-flex; align-items:center; gap:10px;
+  font-size:13px; font-weight:600; letter-spacing:0.04em; color:var(--ink-faint);
+}
+.scrollcue svg{animation:bob 1.8s ease-in-out infinite; color:var(--gold-bright);}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(5px);}}
+
+.hero-art{position:absolute; right:-8%; top:8%; width:60%; max-width:560px; z-index:1; opacity:0.9;}
+@media(max-width:900px){ .hero-art{display:none;} }
+
+/* ============ SECTION RHYTHM ============ */
+section.block{padding:clamp(50px,8vw,96px) 0; border-top:1px solid var(--border-soft);}
+.block-head{margin-bottom:clamp(32px,5vw,48px);}
+.block-intro{max-width:58ch; margin-bottom:clamp(28px,4vw,40px);}
+
+/* ============ INPUTS ============ */
+.input-groups{display:grid; grid-template-columns:1fr; gap:20px;}
+@media(min-width:800px){ .input-groups{grid-template-columns:1fr 1fr;} }
+.group{
+  background:var(--bg-1); border:1px solid var(--border); border-radius:16px;
+  padding:26px 26px 8px;
+}
+.group-head{display:flex; align-items:center; gap:10px; margin-bottom:20px;}
+.group-head svg{color:var(--gold-bright); flex-shrink:0;}
+.field{margin-bottom:22px;}
+.field label{
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:14.5px; color:var(--ink); margin-bottom:10px; gap:8px;
+}
+.field label .fname{color:var(--ink-soft); font-weight:500;}
+.field label .fval{font-family:var(--mono); font-weight:600; color:var(--gold-bright); font-size:15px; white-space:nowrap;}
+.field input[type=range]{
+  width:100%; -webkit-appearance:none; appearance:none; height:4px; border-radius:2px;
+  background:var(--border); outline:none; cursor:pointer; margin:6px 0 6px;
+}
+.field input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--gold-bright); cursor:pointer; box-shadow:0 0 0 4px rgba(227,189,125,0.18);
+}
+.field input[type=range]::-moz-range-thumb{
+  width:16px; height:16px; border-radius:50%; background:var(--gold-bright); border:none;
+  cursor:pointer; box-shadow:0 0 0 4px rgba(227,189,125,0.18);
+}
+.field .hint{font-size:13px; color:var(--ink-faint); margin-top:4px; line-height:1.5;}
+
+/* ============ KPI DASHBOARD ============ */
+.kpi-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+@media(min-width:560px){ .kpi-grid{grid-template-columns:1fr 1fr;} }
+@media(min-width:900px){ .kpi-grid{grid-template-columns:repeat(4,1fr);} }
+.kpi{
+  background:var(--bg-1); border:1px solid var(--border); border-radius:16px;
+  padding:24px; transition:background 0.5s ease, border-color 0.3s ease;
+}
+.kpi-icon{width:20px; height:20px; color:var(--gold-bright); margin-bottom:14px;}
+.kpi .label{font-size:13px; font-weight:600; letter-spacing:0.02em; color:var(--ink-faint); margin-bottom:10px;}
+.kpi .value{font-family:var(--mono); font-weight:700; font-size:clamp(1.6rem,1.5vw + 1rem,2.2rem); color:var(--ink); line-height:1;}
+.kpi .bench{font-size:12.5px; color:var(--ink-faint); margin-top:12px;}
+.pill{
+  display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; letter-spacing:0.02em;
+  padding:4px 10px; border-radius:20px; margin-top:12px;
+}
+.pill.good{color:#0d1f18; background:var(--teal);}
+.pill.ok{color:#241a05; background:var(--amber);}
+.pill.bad{color:#2b0e08; background:var(--coral);}
+
+.kpi-secondary{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:20px;}
+@media(min-width:900px){ .kpi-secondary{grid-template-columns:repeat(5,1fr);} }
+.kpi-sec{border-left:2px solid var(--border); padding-left:14px;}
+.kpi-sec .label{font-size:12px; font-weight:600; color:var(--ink-faint); margin-bottom:6px;}
+.kpi-sec .value{font-family:var(--mono); font-weight:600; font-size:1.1rem; color:var(--ink);}
+
+/* ============ CHART SECTION ============ */
+.chart-box{background:var(--bg-1); border:1px solid var(--border); border-radius:16px; padding:clamp(20px,3vw,32px); margin-top:24px;}
+.chart-caption{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px; flex-wrap:wrap; gap:8px;}
+.chart-caption .fig{font-size:13.5px; color:var(--ink-faint); font-weight:500;}
+.chart-caption .fig b{color:var(--teal); font-family:var(--mono);}
+svg.chart{width:100%; height:auto; display:block;}
+.chart text{font-family:var(--mono); fill:var(--ink-faint); font-size:11px;}
+.breakeven-tag{font-family:var(--mono); font-size:12px; font-weight:600; fill:var(--gold-bright);}
+
+.legend{display:flex; gap:24px; flex-wrap:wrap; margin-top:16px; font-size:13px; color:var(--ink-faint);}
+.legend span{display:inline-flex; align-items:center; gap:8px;}
+.legend i{width:16px; height:3px; border-radius:2px; display:inline-block;}
+
+details.ledger summary{
+  cursor:pointer; font-size:14px; font-weight:600; color:var(--gold-bright);
+  margin-top:24px; padding:14px 0; border-top:1px solid var(--border-soft); list-style:none;
+}
+details.ledger summary::-webkit-details-marker{display:none;}
+details.ledger summary::before{content:'+ '; color:var(--gold);}
+details.ledger[open] summary::before{content:'- ';}
+table.ledger-table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; margin-top:16px; display:block; overflow-x:auto;}
+table.ledger-table th, table.ledger-table td{padding:8px 12px; text-align:right; border-bottom:1px solid var(--border-soft); white-space:nowrap;}
+table.ledger-table th:first-child, table.ledger-table td:first-child{text-align:left; color:var(--ink-faint); font-family:var(--sans);}
+table.ledger-table th{color:var(--gold-bright); font-weight:600;}
+
+/* ============ GLOSSARY ============ */
+.gloss{border-bottom:1px solid var(--border-soft); padding:20px 0;}
+.gloss summary{cursor:pointer; font-family:var(--sans); font-weight:600; font-size:16px; color:var(--ink); list-style:none; display:flex; justify-content:space-between; align-items:center; gap:12px;}
+.gloss summary::-webkit-details-marker{display:none;}
+.gloss summary::after{content:'+'; color:var(--gold-bright); font-size:20px; font-weight:400; flex-shrink:0;}
+.gloss[open] summary::after{content:'\2013';}
+.gloss p{margin-top:12px; font-size:15px;}
+
+.note{
+  font-size:13.5px; color:var(--ink-faint); border-left:2px solid var(--gold);
+  padding:14px 20px; margin-top:28px; background:rgba(227,189,125,0.05); border-radius:0 12px 12px 0;
+}
+
+/* ============ CTA / FOOTER ============ */
+.cta{text-align:center; padding:clamp(56px,8vw,100px) 0;}
+.cta h2{margin-bottom:16px;}
+.cta p{margin-inline:auto;}
+.btn-row{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:32px;}
+.btn{
+  font-family:var(--sans); font-size:14.5px; font-weight:600; letter-spacing:0.01em;
+  padding:15px 28px; border-radius:30px; border:1px solid var(--gold); color:var(--gold-bright);
+  transition:background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+.btn:hover{background:var(--gold); color:#0a0f1a; text-decoration:none; transform:translateY(-2px);}
+.btn.primary{background:var(--gold); color:#0a0f1a;}
+.btn.primary:hover{background:var(--gold-bright);}
+
+footer{border-top:1px solid var(--border-soft); padding:40px 0 60px;}
+.foot-inner{display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px; font-size:13.5px; color:var(--ink-faint);}
+.foot-links{display:flex; gap:22px; flex-wrap:wrap;}
+.foot-links a{color:var(--ink-soft); font-weight:500;}
+.foot-links a:hover{color:var(--gold-bright);}
+
+.reveal{opacity:0; transform:translateY(20px); transition:opacity 0.8s ease, transform 0.8s ease;}
+.reveal.in{opacity:1; transform:translateY(0);}
+
+.pulse{animation:pulseGlow 0.7s ease;}
+@keyframes pulseGlow{
+  0%{background:rgba(227,189,125,0.12);}
+  100%{background:var(--bg-1);}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">Oleksandra <b>*</b> Unit Economics Blueprint</div>
+    <nav class="nav-links">
+      <a href="#inputs">Inputs</a>
+      <a href="#dashboard">Metrics</a>
+      <a href="#cohort">Cohort</a>
+      <a href="#glossary">Glossary</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <svg class="hero-art" viewBox="0 0 500 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#e3bd7d" stop-opacity="0.08"/>
+          <stop offset="1" stop-color="#e3bd7d" stop-opacity="0.55"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="0.5" cy="0.5" r="0.6">
+          <stop offset="0" stop-color="#7fd9c4" stop-opacity="0.16"/>
+          <stop offset="1" stop-color="#7fd9c4" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="330" cy="180" r="200" fill="url(#glow)"/>
+      <g>
+        <rect x="40" y="300" width="26" height="90" rx="4" fill="url(#barGrad)"/>
+        <rect x="90" y="260" width="26" height="130" rx="4" fill="url(#barGrad)"/>
+        <rect x="140" y="230" width="26" height="160" rx="4" fill="url(#barGrad)"/>
+        <rect x="190" y="190" width="26" height="200" rx="4" fill="url(#barGrad)"/>
+        <rect x="240" y="150" width="26" height="240" rx="4" fill="url(#barGrad)"/>
+        <rect x="290" y="110" width="26" height="280" rx="4" fill="url(#barGrad)"/>
+        <rect x="340" y="70" width="26" height="320" rx="4" fill="url(#barGrad)"/>
+      </g>
+      <path d="M40 340 L90 300 L140 275 L190 230 L240 185 L290 145 L340 95" stroke="#f2d39a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="6,7" opacity="0.8"/>
+      <circle cx="290" cy="145" r="6" fill="#7fd9c4"/>
+      <circle cx="290" cy="145" r="12" fill="none" stroke="#7fd9c4" stroke-width="1.5" opacity="0.5"/>
+      <text x="300" y="130" font-family="JetBrains Mono, monospace" font-size="12" fill="#7fd9c4" font-weight="600">break-even</text>
+    </svg>
+
+    <div class="hero-inner">
+      <div class="eyebrow">Interactive financial model</div>
+      <h1>The Unit Economics<br>Blueprint.</h1>
+      <p class="lede">A working model of a B2B SaaS business, built from twelve inputs and driven by the same
+      formulas behind every CAC, LTV and payback conversation a board will ever have with a founder. Move a
+      slider and watch the whole model redraw itself: acquisition cost, lifetime value, the magic number, and
+      a 24-month cohort projection down to the month you break even.</p>
+      <div class="hero-meta">
+        <span>Model <b>B2B SaaS / MRR</b></span>
+        <span>Horizon <b>24 months</b></span>
+        <span>Inputs <b>12 live variables</b></span>
+      </div>
+      <div class="scrollcue">
+        <span>Scroll to build the model</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 4v16m0 0l-6-6m6 6l6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- INPUTS -->
+  <section id="inputs" class="block reveal">
+    <div class="block-head">
+      <div class="eyebrow">Step 01</div>
+      <h2>Set the assumptions.</h2>
+      <p class="block-intro">Every number below feeds directly into the metrics and the cohort projection
+      further down the page. Nothing here is decorative, these are the exact twelve variables that drive
+      the full financial model.</p>
+    </div>
+
+    <div class="input-groups">
+      <div class="group">
+        <div class="group-head">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          <h3>Revenue &amp; pricing</h3>
+        </div>
+        <div class="field">
+          <label><span class="fname">Average contract value (annual)</span><span class="fval" id="v-acv">$12,000</span></label>
+          <input type="range" id="acv" min="1000" max="240000" step="500" value="12000">
+          <div class="hint">Annual value of a typical new contract.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Gross margin</span><span class="fval" id="v-gm">75%</span></label>
+          <input type="range" id="gm" min="0" max="1" step="0.01" value="0.75">
+          <div class="hint">Revenue minus COGS, as a percent. SaaS benchmark is 70 to 85 percent.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Monthly expansion rate</span><span class="fval" id="v-exp">2.0%</span></label>
+          <input type="range" id="exp" min="0" max="0.10" step="0.001" value="0.02">
+          <div class="hint">MRR growth per month from upsell and cross-sell on existing accounts.</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20a5 5 0 00-10 0M12 13a4 4 0 100-8 4 4 0 000 8zM21 20a5 5 0 00-4-4.9M17 4a4 4 0 010 7.7"/></svg>
+          <h3>Customer acquisition</h3>
+        </div>
+        <div class="field">
+          <label><span class="fname">Monthly sales and marketing spend</span><span class="fval" id="v-sm">$50,000</span></label>
+          <input type="range" id="sm" min="1000" max="500000" step="1000" value="50000">
+          <div class="hint">Total S&amp;M budget: salaries, ads, events, tools.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">New customers per month</span><span class="fval" id="v-newc">15</span></label>
+          <input type="range" id="newc" min="1" max="200" step="1" value="15">
+          <div class="hint">New logos signed per month, on average.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Sales cycle length</span><span class="fval" id="v-cycle">2.0 mo</span></label>
+          <input type="range" id="cycle" min="0" max="12" step="0.5" value="2">
+          <div class="hint">First contact to closed-won. B2B SMB is typically 1 to 3 months.</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l-9 11h7l-1 7 9-11h-7l1-7z"/></svg>
+          <h3>Retention &amp; churn</h3>
+        </div>
+        <div class="field">
+          <label><span class="fname">Monthly logo churn rate</span><span class="fval" id="v-churn">2.0%</span></label>
+          <input type="range" id="churn" min="0.001" max="0.20" step="0.001" value="0.02">
+          <div class="hint">Percent of customers lost per month.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Monthly revenue churn rate</span><span class="fval" id="v-churnrev">1.5%</span></label>
+          <input type="range" id="churnrev" min="0" max="0.20" step="0.001" value="0.015">
+          <div class="hint">Percent of MRR lost from cancellations per month.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Cohort size</span><span class="fval" id="v-cohort">20 customers</span></label>
+          <input type="range" id="cohort" min="1" max="500" step="1" value="20">
+          <div class="hint">Customers acquired in the modeled cohort, used in the projection below.</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          <h3>Cost structure (per customer / month)</h3>
+        </div>
+        <div class="field">
+          <label><span class="fname">Customer success cost</span><span class="fval" id="v-cs">$200</span></label>
+          <input type="range" id="cs" min="0" max="1000" step="10" value="200">
+          <div class="hint">CS headcount and tools, allocated per customer.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Support cost</span><span class="fval" id="v-sup">$80</span></label>
+          <input type="range" id="sup" min="0" max="500" step="10" value="80">
+          <div class="hint">Support team cost per customer per month.</div>
+        </div>
+        <div class="field">
+          <label><span class="fname">Infrastructure cost</span><span class="fval" id="v-infra">$40</span></label>
+          <input type="range" id="infra" min="0" max="500" step="5" value="40">
+          <div class="hint">Hosting and cloud, variable cost per customer.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="block reveal">
+    <div class="block-head">
+      <div class="eyebrow">Step 02</div>
+      <h2>Read the model.</h2>
+      <p class="block-intro">These recalculate the instant you touch a slider above. Status pills follow
+      standard SaaS benchmarks, the same thresholds an investor would use to stress-test the model.</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi" id="kpi-cac">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg>
+        <div class="label">Blended CAC</div>
+        <div class="value" id="out-cac">$0</div>
+        <div class="bench">Target: below ACV</div>
+        <div class="pill" id="badge-cac"></div>
+      </div>
+      <div class="kpi" id="kpi-ltv">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M21 7v6"/></svg>
+        <div class="label">LTV, gross profit based</div>
+        <div class="value" id="out-ltv">$0</div>
+        <div class="bench">Target: 3x CAC</div>
+      </div>
+      <div class="kpi" id="kpi-ltvcac">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="4" height="10"/><rect x="10" y="6" width="4" height="14"/><rect x="17" y="3" width="4" height="17"/></svg>
+        <div class="label">LTV / CAC</div>
+        <div class="value" id="out-ltvcac">0.0x</div>
+        <div class="bench">Target: above 3.0x</div>
+        <div class="pill" id="badge-ltvcac"></div>
+      </div>
+      <div class="kpi" id="kpi-payback">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+        <div class="label">CAC payback</div>
+        <div class="value" id="out-payback">0 mo</div>
+        <div class="bench">Target: under 12 months</div>
+        <div class="pill" id="badge-payback"></div>
+      </div>
+      <div class="kpi" id="kpi-magic">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 5.6H20l-4.6 3.4 1.8 5.6L12 13.2 6.8 16.6l1.8-5.6L4 7.6h6.2z"/></svg>
+        <div class="label">Magic number</div>
+        <div class="value" id="out-magic">0.00</div>
+        <div class="bench">Target: above 0.75</div>
+        <div class="pill" id="badge-magic"></div>
+      </div>
+      <div class="kpi" id="kpi-nrr">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg>
+        <div class="label">Net revenue retention</div>
+        <div class="value" id="out-nrr">0%</div>
+        <div class="bench">Target: above 100%</div>
+        <div class="pill" id="badge-nrr"></div>
+      </div>
+      <div class="kpi" id="kpi-gm">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12a4 4 0 108 0 4 4 0 00-8 0z"/></svg>
+        <div class="label">Gross margin</div>
+        <div class="value" id="out-gm">0%</div>
+        <div class="bench">SaaS target: above 70%</div>
+        <div class="pill" id="badge-gm"></div>
+      </div>
+      <div class="kpi" id="kpi-contrib">
+        <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+        <div class="label">Contribution / customer / mo</div>
+        <div class="value" id="out-contrib">$0</div>
+        <div class="bench">Revenue minus all variable cost</div>
+        <div class="pill" id="badge-contrib"></div>
+      </div>
+    </div>
+
+    <div class="kpi-secondary">
+      <div class="kpi-sec"><div class="label">Fully-loaded CAC</div><div class="value" id="out-cacloaded">$0</div></div>
+      <div class="kpi-sec"><div class="label">CAC % of Y1 revenue</div><div class="value" id="out-cacpct">0%</div></div>
+      <div class="kpi-sec"><div class="label">Avg. customer lifetime</div><div class="value" id="out-lifetime">0 mo</div></div>
+      <div class="kpi-sec"><div class="label">Annual logo churn</div><div class="value" id="out-annualchurn">0%</div></div>
+      <div class="kpi-sec"><div class="label">LTV incl. expansion</div><div class="value" id="out-ltvexp">-</div></div>
+    </div>
+  </section>
+
+  <!-- COHORT -->
+  <section id="cohort" class="block reveal">
+    <div class="block-head">
+      <div class="eyebrow">Step 03</div>
+      <h2>Watch the cohort pay itself back.</h2>
+      <p class="block-intro">One cohort of new customers, tracked month by month: how many stay, how much
+      they are worth, and the month cumulative gross profit finally overtakes what it cost to acquire them.</p>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-caption">
+        <span class="fig">Chart A. Customer retention, 24 months</span>
+        <span class="fig" id="retention-end-label"></span>
+      </div>
+      <svg class="chart" id="chart-retention" viewBox="0 0 900 260" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-caption">
+        <span class="fig">Chart B. Cumulative gross profit vs. CAC invested</span>
+        <span class="fig" id="breakeven-label"></span>
+      </div>
+      <svg class="chart" id="chart-breakeven" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend">
+        <span><i style="background:#f2d39a;"></i> Cumulative gross profit</span>
+        <span><i style="background:#ff8a72; opacity:0.85;"></i> Total CAC invested, flat line</span>
+      </div>
+    </div>
+
+    <details class="ledger">
+      <summary>View full 24-month ledger</summary>
+      <div style="overflow-x:auto;">
+        <table class="ledger-table" id="ledger-table"></table>
+      </div>
+    </details>
+
+    <p class="note">Model note: the cohort projection scales monthly recurring revenue and cost-to-serve by the
+    actual number of active customers in the cohort each month, and cumulative gross profit is a true running
+    total rather than a compounding sum of cumulative figures. Break-even is the first month cumulative gross
+    profit equals or exceeds total CAC invested in the cohort.</p>
+  </section>
+
+  <!-- GLOSSARY -->
+  <section id="glossary" class="block reveal">
+    <div class="block-head">
+      <div class="eyebrow">Reference</div>
+      <h2>What each metric means.</h2>
+    </div>
+
+    <details class="gloss"><summary>CAC, Customer Acquisition Cost</summary>
+      <p>Total sales and marketing spend divided by new customers acquired in the same period. The fully-loaded
+      version adds a time-lag adjustment for how long the sales cycle takes to close.</p></details>
+    <details class="gloss"><summary>LTV, Lifetime Value</summary>
+      <p>Average gross profit a customer generates over their full relationship with you, calculated as monthly
+      gross profit per customer divided by the monthly churn rate.</p></details>
+    <details class="gloss"><summary>LTV / CAC ratio</summary>
+      <p>How much lifetime value you get per dollar spent acquiring a customer. Above 3x is considered healthy,
+      below 1x means you are losing money on every customer.</p></details>
+    <details class="gloss"><summary>CAC payback period</summary>
+      <p>Months required to recover the cost of acquiring one customer, from their gross profit alone. Under 12
+      months is strong for B2B SaaS, over 18 months is a red flag for most investors.</p></details>
+    <details class="gloss"><summary>Magic number</summary>
+      <p>A sales-efficiency ratio: new annualized recurring revenue added this quarter, divided by sales and
+      marketing spend the prior quarter. Above 0.75 is healthy, above 1.0 is excellent.</p></details>
+    <details class="gloss"><summary>Net Revenue Retention, NRR</summary>
+      <p>The percentage of recurring revenue retained and expanded from your existing customer base, net of
+      churn. Over 100 percent means you would grow even if you never signed another new logo.</p></details>
+    <details class="gloss"><summary>Gross margin</summary>
+      <p>Revenue minus cost of goods sold, as a percentage of revenue. The SaaS benchmark sits around 70 to
+      85 percent, reflecting hosting, support and infrastructure costs.</p></details>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta reveal">
+    <div class="eyebrow" style="justify-content:center;">Built the model. Need one for your own numbers?</div>
+    <h2>I build unit economics and RevOps models for founders who need the real number, not the pitch-deck one.</h2>
+    <p>Financial and Revenue Operations Analyst. Five-plus years in reconciliation, revenue operations and
+    financial reporting across telecom, logistics and e-commerce, for EU and US clients.</p>
+    <div class="btn-row">
+      <a class="btn primary" href="https://ko-fi.com/s/37bd52577d" target="_blank" rel="noopener">Get the full Excel model, Ko-fi</a>
+      <a class="btn" href="https://www.tiktok.com/@sasha.the.analyst" target="_blank" rel="noopener">Follow the breakdowns, TikTok</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div>(c) 2026 Oleksandra Hordieieva. Financial and Revenue Operations Analyst.</div>
+    <div class="foot-links">
+      <a href="https://www.linkedin.com/in/oleksandra-hordieieva-41b143210/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://www.instagram.com/oleksandra.the.analyst/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.tiktok.com/@sasha.the.analyst" target="_blank" rel="noopener">TikTok</a>
+      <a href="https://ko-fi.com/s/37bd52577d" target="_blank" rel="noopener">Ko-fi</a>
+      <a href="https://github.com/alessandra09" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+function computeAll(inp){
+  const ACV=inp.acv, GM=inp.gm, EXP=inp.exp;
+  const SM=inp.sm, NEWC=inp.newc, CYCLE=inp.cycle;
+  const CHURN=inp.churn, CHURN_REV=inp.churnRev;
+  const CS=inp.cs, SUP=inp.sup, INFRA=inp.infra;
+  const COHORT=inp.cohort, MONTHS=inp.months||24;
+  const sdiv=(a,b)=> b?a/b:0;
+
+  const cacBlended=sdiv(SM,NEWC);
+  const cacLoaded=cacBlended*(1+CYCLE/12);
+  const cacPctRev=sdiv(cacBlended,ACV);
+  const avgLifetime=sdiv(1,CHURN);
+  const gpPerCustMo=(ACV/12)*GM;
+  const ltv=sdiv(gpPerCustMo,CHURN);
+  const netChurn=CHURN-EXP;
+  const ltvExp = netChurn>0 ? gpPerCustMo/netChurn : null;
+  const ltvCac=sdiv(ltv,cacBlended);
+  const ltvCacExp = ltvExp!==null ? sdiv(ltvExp,cacBlended) : null;
+  const payback=sdiv(cacBlended,gpPerCustMo);
+  const paybackVsLife=sdiv(payback,avgLifetime);
+  const annualChurn=1-Math.pow(1-CHURN,12);
+  const nrr=1-CHURN_REV+EXP;
+  const newArr=NEWC*ACV;
+  const magic=sdiv(newArr,SM*4);
+  const revPerCust=ACV/12;
+  const totalCostPerCust=CS+SUP+INFRA+(ACV/12)*(1-GM);
+  const contribution=revPerCust-totalCostPerCust;
+
+  const cust=[COHORT], retention=[1.0];
+  const totalCacInvested=COHORT*cacBlended;
+  const mrr=[cust[0]*(ACV/12)];
+  const costServe=[cust[0]*(CS+SUP+INFRA)];
+  const gpMonth=[mrr[0]*GM-costServe[0]];
+  const cumGp=[gpMonth[0]];
+  const cumGpVsCac=[cumGp[0]-totalCacInvested];
+
+  for(let m=1;m<=MONTHS;m++){
+    const c=cust[cust.length-1]*(1-CHURN);
+    cust.push(c);
+    const r=cust[0]?c/cust[0]:0;
+    retention.push(r);
+    const mm=c*(ACV/12)*Math.pow(1+EXP,m);
+    mrr.push(mm);
+    const csM=c*(CS+SUP+INFRA);
+    costServe.push(csM);
+    const gpM=mm*GM-csM;
+    gpMonth.push(gpM);
+    cumGp.push(cumGp[cumGp.length-1]+gpM);
+    cumGpVsCac.push(cumGp[cumGp.length-1]-totalCacInvested);
+  }
+  let breakEvenMonth=null;
+  for(let idx=0; idx<cumGpVsCac.length; idx++){
+    if(cumGpVsCac[idx]>=0){ breakEvenMonth=idx; break; }
+  }
+  return {cacBlended,cacLoaded,cacPctRev,avgLifetime,gpPerCustMo,ltv,ltvExp,ltvCac,ltvCacExp,
+    payback,paybackVsLife,annualChurn,nrr,newArr,magic,revPerCust,totalCostPerCust,contribution,
+    cust,retention,mrr,costServe,gpMonth,cumGp,cumGpVsCac,totalCacInvested,breakEvenMonth};
+}
+
+const fmtMoney = n => {
+  if(!isFinite(n)) return '-';
+  const sign = n<0 ? '-' : '';
+  n = Math.abs(n);
+  if(n>=1000000) return sign+'$'+(n/1000000).toFixed(2)+'M';
+  if(n>=1000) return sign+'$'+n.toLocaleString('en-US',{maximumFractionDigits:0});
+  return sign+'$'+n.toFixed(0);
+};
+const fmtPct = (n,dec=1) => isFinite(n) ? (n*100).toFixed(dec)+'%' : '-';
+const fmtX = n => isFinite(n) ? n.toFixed(2)+'x' : '-';
+const fmtMo = n => isFinite(n) ? n.toFixed(1)+' mo' : '-';
+
+function badge(el, status){
+  el.className='pill '+status.cls;
+  el.textContent=status.text;
+}
+function statusLtvCac(v){ if(v>=3) return {cls:'good',text:'Excellent'}; if(v>=1) return {cls:'ok',text:'Acceptable'}; return {cls:'bad',text:'Danger'}; }
+function statusPayback(v){ if(v<=12) return {cls:'good',text:'Healthy'}; if(v<=18) return {cls:'ok',text:'Acceptable'}; return {cls:'bad',text:'Long'}; }
+function statusMagic(v){ if(v>=1) return {cls:'good',text:'Excellent'}; if(v>=0.75) return {cls:'good',text:'Healthy'}; return {cls:'bad',text:'Inefficient'}; }
+function statusNrr(v){ if(v>=1.1) return {cls:'good',text:'Best-in-class'}; if(v>=1.0) return {cls:'good',text:'Strong'}; return {cls:'bad',text:'Below target'}; }
+function statusGm(v){ if(v>=0.7) return {cls:'good',text:'Healthy'}; if(v>=0.5) return {cls:'ok',text:'Acceptable'}; return {cls:'bad',text:'Low'}; }
+function statusCac(cac,acv){ return cac<acv ? {cls:'good',text:'Efficient'} : {cls:'bad',text:'High'}; }
+function statusContrib(v){ return v>0 ? {cls:'good',text:'Positive'} : {cls:'bad',text:'Negative'}; }
+
+function buildLineChart(svgEl, series, opts){
+  const W=900,H=svgEl.viewBox.baseVal.height||260;
+  const padL=52,padR=20,padT=18,padB=30;
+  const innerW=W-padL-padR, innerH=H-padT-padB;
+  const maxV=opts.maxV!==undefined?opts.maxV:Math.max(...series);
+  const minV=opts.minV!==undefined?opts.minV:Math.min(0,...series);
+  const n=series.length;
+  const x=i=> padL + (innerW*i/(n-1));
+  const y=v=> padT + innerH - ((v-minV)/(maxV-minV||1))*innerH;
+
+  let svg = '';
+  const gridN=4;
+  for(let g=0; g<=gridN; g++){
+    const gy = padT + (innerH*g/gridN);
+    const val = maxV - ((maxV-minV)*g/gridN);
+    svg += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+    svg += `<text x="${padL-10}" y="${gy+3}" font-size="10" text-anchor="end">${opts.yfmt?opts.yfmt(val):val.toFixed(0)}</text>`;
+  }
+  for(let i=0;i<n;i+=opts.xstep||4){
+    svg += `<text x="${x(i)}" y="${H-8}" font-size="10" text-anchor="middle">${opts.xfmt?opts.xfmt(i):i}</text>`;
+  }
+  if(minV<0 && maxV>0){
+    const zy=y(0);
+    svg += `<line x1="${padL}" y1="${zy}" x2="${W-padR}" y2="${zy}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2,3"/>`;
+  }
+  if(opts.flatLine!==undefined){
+    const fy=y(opts.flatLine);
+    svg += `<line x1="${padL}" y1="${fy}" x2="${W-padR}" y2="${fy}" stroke="#ff8a72" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.85"/>`;
+  }
+  let d='';
+  for(let i=0;i<n;i++){ d += (i===0?'M':'L') + x(i).toFixed(1) + ' ' + y(series[i]).toFixed(1) + ' '; }
+  svg += `<path d="${d}" fill="none" stroke="#f2d39a" stroke-width="2.75"/>`;
+
+  if(opts.markerIdx!==null && opts.markerIdx!==undefined){
+    const mx=x(opts.markerIdx), my=y(series[opts.markerIdx]);
+    svg += `<line x1="${mx}" y1="${padT}" x2="${mx}" y2="${padT+innerH}" stroke="#7fd9c4" stroke-width="1" stroke-dasharray="3,3"/>`;
+    svg += `<circle cx="${mx}" cy="${my}" r="5" fill="#7fd9c4" stroke="#111726" stroke-width="2"/>`;
+    svg += `<text class="breakeven-tag" x="${Math.min(mx+8,W-padR-100)}" y="${padT+14}">Break-even, month ${opts.markerIdx}</text>`;
+  }
+  svgEl.innerHTML = svg;
+}
+
+const ids=['acv','gm','exp','sm','newc','cycle','churn','churnrev','cs','sup','infra','cohort'];
+function readInputs(){
+  return {
+    acv: +document.getElementById('acv').value,
+    gm: +document.getElementById('gm').value,
+    exp: +document.getElementById('exp').value,
+    sm: +document.getElementById('sm').value,
+    newc: +document.getElementById('newc').value,
+    cycle: +document.getElementById('cycle').value,
+    churn: +document.getElementById('churn').value,
+    churnRev: +document.getElementById('churnrev').value,
+    cs: +document.getElementById('cs').value,
+    sup: +document.getElementById('sup').value,
+    infra: +document.getElementById('infra').value,
+    cohort: +document.getElementById('cohort').value,
+    months: 24
+  };
+}
+
+function updateLabels(inp){
+  document.getElementById('v-acv').textContent = fmtMoney(inp.acv);
+  document.getElementById('v-gm').textContent = (inp.gm*100).toFixed(0)+'%';
+  document.getElementById('v-exp').textContent = (inp.exp*100).toFixed(1)+'%';
+  document.getElementById('v-sm').textContent = fmtMoney(inp.sm);
+  document.getElementById('v-newc').textContent = inp.newc;
+  document.getElementById('v-cycle').textContent = inp.cycle.toFixed(1)+' mo';
+  document.getElementById('v-churn').textContent = (inp.churn*100).toFixed(1)+'%';
+  document.getElementById('v-churnrev').textContent = (inp.churnRev*100).toFixed(1)+'%';
+  document.getElementById('v-cohort').textContent = inp.cohort+' customers';
+  document.getElementById('v-cs').textContent = fmtMoney(inp.cs);
+  document.getElementById('v-sup').textContent = fmtMoney(inp.sup);
+  document.getElementById('v-infra').textContent = fmtMoney(inp.infra);
+}
+
+function pulseCards(){
+  document.querySelectorAll('.kpi').forEach(el=>{
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+  });
+}
+
+let firstRender = true;
+function render(){
+  const inp = readInputs();
+  updateLabels(inp);
+  const r = computeAll(inp);
+
+  document.getElementById('out-cac').textContent = fmtMoney(r.cacBlended);
+  document.getElementById('out-ltv').textContent = fmtMoney(r.ltv);
+  document.getElementById('out-ltvcac').textContent = fmtX(r.ltvCac);
+  document.getElementById('out-payback').textContent = fmtMo(r.payback);
+  document.getElementById('out-magic').textContent = r.magic.toFixed(2);
+  document.getElementById('out-nrr').textContent = fmtPct(r.nrr);
+  document.getElementById('out-gm').textContent = fmtPct(inp.gm,0);
+  document.getElementById('out-contrib').textContent = fmtMoney(r.contribution);
+
+  document.getElementById('out-cacloaded').textContent = fmtMoney(r.cacLoaded);
+  document.getElementById('out-cacpct').textContent = fmtPct(r.cacPctRev);
+  document.getElementById('out-lifetime').textContent = fmtMo(r.avgLifetime);
+  document.getElementById('out-annualchurn').textContent = fmtPct(r.annualChurn);
+  document.getElementById('out-ltvexp').textContent = r.ltvExp!==null ? fmtMoney(r.ltvExp) : 'Undefined, net churn at or below 0';
+
+  badge(document.getElementById('badge-cac'), statusCac(r.cacBlended, inp.acv));
+  badge(document.getElementById('badge-ltvcac'), statusLtvCac(r.ltvCac));
+  badge(document.getElementById('badge-payback'), statusPayback(r.payback));
+  badge(document.getElementById('badge-magic'), statusMagic(r.magic));
+  badge(document.getElementById('badge-nrr'), statusNrr(r.nrr));
+  badge(document.getElementById('badge-gm'), statusGm(inp.gm));
+  badge(document.getElementById('badge-contrib'), statusContrib(r.contribution));
+
+  const retentionPct = r.retention.map(v=>v*100);
+  buildLineChart(document.getElementById('chart-retention'), retentionPct, {
+    maxV:100, minV:0, yfmt:v=>v.toFixed(0)+'%', xfmt:i=>'M'+i, xstep:4
+  });
+  document.getElementById('retention-end-label').textContent =
+    'Month 24 retention: ' + retentionPct[24].toFixed(1)+'%';
+
+  const allVals = r.cumGp.concat([r.totalCacInvested,0]);
+  const maxV = Math.max(...allVals)*1.1;
+  const minV = Math.min(...r.cumGp, 0)*1.1;
+  buildLineChart(document.getElementById('chart-breakeven'), r.cumGp, {
+    maxV, minV, yfmt:v=>fmtMoney(v), xfmt:i=>'M'+i, xstep:4,
+    flatLine:r.totalCacInvested, markerIdx:r.breakEvenMonth
+  });
+  document.getElementById('breakeven-label').textContent = r.breakEvenMonth!==null
+    ? 'Cohort breaks even in month '+r.breakEvenMonth+', total CAC invested '+fmtMoney(r.totalCacInvested)
+    : 'No break-even within 24 months at current assumptions';
+
+  let thead = '<tr><th>Month</th>';
+  for(let i=0;i<=24;i++) thead += `<th>${i}</th>`;
+  thead += '</tr>';
+  const rows = [
+    ['Active customers', r.cust.map(v=>v.toFixed(1))],
+    ['Retention %', r.retention.map(v=>(v*100).toFixed(1)+'%')],
+    ['MRR ($)', r.mrr.map(v=>Math.round(v).toLocaleString('en-US'))],
+    ['Cost to serve ($)', r.costServe.map(v=>Math.round(v).toLocaleString('en-US'))],
+    ['Monthly GP ($)', r.gpMonth.map(v=>Math.round(v).toLocaleString('en-US'))],
+    ['Cumulative GP ($)', r.cumGp.map(v=>Math.round(v).toLocaleString('en-US'))],
+    ['Cum. GP vs CAC ($)', r.cumGpVsCac.map(v=>Math.round(v).toLocaleString('en-US'))],
+  ];
+  let tbody = '';
+  rows.forEach(([label, vals])=>{
+    tbody += `<tr><td>${label}</td>` + vals.map(v=>`<td>${v}</td>`).join('') + '</tr>';
+  });
+  document.getElementById('ledger-table').innerHTML = thead + tbody;
+
+  if(!firstRender) pulseCards();
+  firstRender = false;
+}
+
+ids.forEach(id=>{
+  document.getElementById(id).addEventListener('input', render);
+});
+
+render();
+
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+}, {threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
