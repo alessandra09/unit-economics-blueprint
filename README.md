@@ -1,19 +1,54 @@
 # The Unit Economics Blueprint
 
-An interactive B2B SaaS unit economics calculator: CAC, LTV, payback, magic
-number, NRR, and a 24-month cohort break-even projection. Built entirely with
-HTML, CSS, and vanilla JavaScript. No build step, no dependencies.
+A B2B SaaS unit economics model you can drag. It answers four questions a founder or finance lead actually has:
 
-Built by Oleksandra Hordieieva, Financial and Revenue Operations Analyst.
+1. What does a customer cost, and when do they pay it back?
+2. When does the company run out of cash, and how much is missing?
+3. Which lever is worth the most in cash or ARR by month 36?
+4. What would have to change to hit a 12, 18 or 24 month payback?
 
-- LinkedIn: https://www.linkedin.com/in/oleksandra-hordieieva-41b143210/
-- Instagram: https://www.instagram.com/oleksandra.the.analyst/
-- TikTok: https://www.tiktok.com/@sasha.the.analyst
-- Full downloadable Excel model: https://ko-fi.com/s/37bd52577d
+**Live:** https://alessandra09.github.io/unit-economics-blueprint/
 
-## Run locally
-Open index.html in any browser. No server or build tools required.
+![The calculator showing a company that passes the 3x LTV / CAC test but runs out of cash in month 11](og.png)
 
-## Deploy
-This is a static site. Push it to a GitHub repository and enable GitHub Pages
-under Settings, Pages, Deploy from a branch, main, root.
+The example companies are illustrative, not real.
+
+## How the numbers are checked
+
+- `model.js` holds every calculation as a pure function, separate from the page.
+- `tests/reference_model.py` is a second model that shares no code with the first. It tracks each monthly cohort separately with exact fractions and compares 14 outputs across 300 random companies.
+- `tests/model.test.js` covers hand-checked values and accounting identities.
+
+```
+node --test tests/model.test.js
+python3 tests/reference_model.py
+```
+
+## Definitions
+
+| Metric | Formula |
+|---|---|
+| Gross margin | (revenue - hosting - support - customer success - fees) / revenue |
+| CAC | sales and marketing spend / new customers |
+| LTV | monthly gross profit / monthly churn, also shown with a 5 year cap |
+| Simple payback | CAC / monthly gross profit |
+| Payback after churn | first month the average customer's cumulative gross profit covers CAC, with churn and expansion |
+| GRR, NRR | (1 - churn)^12 and ((1 - churn) x (1 + expansion))^12 |
+| Magic number | net new ARR in a quarter / sales and marketing spend in a quarter |
+| Burn multiple | year one net burn / year one net new ARR |
+
+Benchmark medians come from the [2025 SaaS Performance Metrics Benchmarks](https://www.hibob.com/wp-content/uploads/2025-SaaS-Performance-Metrics-Benchmarks.pdf). The magic number threshold comes from [Scale Venture Partners](https://www.scalevp.com/blog/magic-number-math).
+
+## What changed from version 1
+
+- Payback and LTV now include support, hosting and success costs. Version 1 left them out there but counted them in the cohort chart.
+- The magic number compares equal periods. Version 1 divided one month of new ARR by four months of spend.
+- NRR is annual. Version 1 showed a monthly rate against an annual benchmark.
+- "Fully-loaded CAC" is gone. It scaled CAC by sales cycle length, which has no accounting basis.
+- New: cash runway, lever ranking, payback targets, sensitivity table, comparison with a starting point, shareable links and CSV export.
+
+## Run it
+
+Open `index.html` in a browser. No build step and no dependencies.
+
+Built by Oleksandra Hordieieva, Financial and Revenue Operations Analyst. [LinkedIn](https://www.linkedin.com/in/oleksandra-hordieieva-41b143210/)
