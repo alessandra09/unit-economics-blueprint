@@ -219,7 +219,7 @@ footer p{color:var(--soft);max-width:56ch;margin-top:8px}
 @media(min-width:1101px){
   .hero{grid-template-columns:minmax(0,1fr) 420px}
   #fig-customer{height:clamp(330px,100vh - 560px,470px)}
-  .verdict{min-height:266px}.verdict h2{max-width:none}
+  .verdict{min-height:276px}.verdict h2{max-width:none;font-size:clamp(40px,8.6vw - 66px,57px)}
   .bar{gap:8px}.presets button{padding-inline:13px}.actions button{padding-inline:8px}.actions{margin-left:-9px}
 }
 @media(max-width:1100px){
@@ -230,9 +230,14 @@ footer p{color:var(--soft);max-width:56ch;margin-top:8px}
 }
 @media(max-width:700px){
   .hero{display:block}
-  #face{position:absolute;right:var(--gut);bottom:calc(100% + 55px);width:min(176px,45vw);margin:0}
-  .js[data-show=calculator] .name{display:flex;flex-direction:column;justify-content:flex-end;min-height:min(148px,38vw);width:100%;padding:0 min(177px,46vw) 14px 0}
-  .verdict .context{display:none}.verdict{padding-top:0}
+  /* On a phone the menu is a solid band and the portrait stands behind it. */
+  .top{padding-bottom:0}.top nav{position:relative;z-index:1}
+  .top nav{background:#0b1550;margin-inline:calc(-1*var(--gut));width:100vw;max-width:none;padding-inline:var(--gut);justify-content:space-between}
+  .top nav a{padding-block:12px 10px}
+  #face{position:absolute;right:0;bottom:calc(100% + 43px);width:min(216px,54vw);margin:0}
+  .js[data-show=calculator] .name{display:flex;flex-direction:column;justify-content:center;min-height:min(170px,44vw);width:100%;padding:0 min(196px,50vw) 0 0}
+  .js[data-show=calculator] .name h1{font-size:clamp(20px,6.4vw,26px);line-height:1.12;margin-bottom:8px}
+  .verdict .context{display:none}.verdict{padding-top:24px}
   .teasers{grid-template-columns:minmax(0,1fr);gap:12px}
   .strip p{gap:2px 16px;margin-right:16px}
   .top nav{gap:12px;font-size:14px}
@@ -249,7 +254,7 @@ footer p{color:var(--soft);max-width:56ch;margin-top:8px}
   .spec .v{text-align:right}.spec .f,.spec .r{grid-column:1/-1}
   .seg button{padding-inline:11px}
 }
-@media(max-width:350px){.top nav{gap:0;justify-content:space-between;width:100%;font-size:13px}}
+@media(max-width:350px){.top nav{gap:0;font-size:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
   body,.wide,.sheet{background:#fff!important}body,.wide{--paper:#fff;--deep:#fff;--raise:#eef2fa;--ink:#081b3e;--soft:#3b4c6e;--line:#b9c5dc;color-scheme:light}
