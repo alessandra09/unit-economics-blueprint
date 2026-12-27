@@ -7,6 +7,11 @@ A B2B SaaS unit economics model you can drag. It answers four questions a founde
 3. Which lever is worth the most in cash or ARR by month 36?
 4. What would have to change to hit a 12, 18 or 24 month payback?
 
+Two parts go beyond the usual calculator:
+
+- **Stress test.** Five effects that averages hide: AI usage cost, unbilled revenue, late payment, early churn and losing the biggest customer. Each has a switch, a size and its own cost in cash.
+- **Reconcile.** One company gives eight LTV / CAC ratios depending on the method. Enter the ratio you were given to see which method could explain it.
+
 **Live:** https://alessandra09.github.io/unit-economics-blueprint/
 
 ![The calculator showing a company that passes the 3x LTV / CAC test but runs out of cash in month 11](og.png)
@@ -16,7 +21,7 @@ The example companies are illustrative, not real.
 ## How the numbers are checked
 
 - `model.js` holds every calculation as a pure function, separate from the page.
-- `tests/reference_model.py` is a second model that shares no code with the first. It tracks each monthly cohort separately with exact fractions and compares 14 outputs across 300 random companies.
+- `tests/reference_model.py` is a second model that shares no code with the first. It tracks each monthly cohort separately with exact fractions and compares 26 outputs, including every stress test and ratio method, across 300 random companies.
 - `tests/model.test.js` covers hand-checked values and accounting identities.
 
 ```
@@ -45,7 +50,7 @@ Benchmark medians come from the [2025 SaaS Performance Metrics Benchmarks](https
 - The magic number compares equal periods. Version 1 divided one month of new ARR by four months of spend.
 - NRR is annual. Version 1 showed a monthly rate against an annual benchmark.
 - "Fully-loaded CAC" is gone. It scaled CAC by sales cycle length, which has no accounting basis.
-- New: cash runway, lever ranking, payback targets, sensitivity table, comparison with a starting point, shareable links and CSV export.
+- New: stress test, ratio reconciliation, cash runway, lever ranking, payback targets, sensitivity table, comparison with a starting point, shareable links and CSV export.
 
 ## Run it
 

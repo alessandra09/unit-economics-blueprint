@@ -140,5 +140,63 @@
     };
   }
 
-  return { HORIZON, LIFETIME_CAP, unit, customerCurve, crossing, project, company, levers, solve };
+  /*
+   * The same projection with five real-world effects. All default to zero, which
+   * reproduces project(). Cohorts are tracked by age because early churn needs it.
+   *   lateDays   customers start paying this many days late
+   *   leakage    share of revenue earned but never billed or collected
+   *   aiCost     AI usage cost as a share of revenue, on top of cost to serve
+   *   earlyChurn churn multiple during a new customer's first three months
+   *   bigExit    share of today's MRR held by one customer who leaves in month 6
+   */
+  function stress(i, effects) {
+    const s = Object.assign({ lateDays: 0, leakage: 0, aiCost: 0, earlyChurn: 1, bigExit: 0 }, effects);
+    const EARLY = 3, EXIT = 6;
+    const u = unit(i), keep = 1 - i.churn, grow = 1 + i.expansion;
+    const early = 1 - Math.min(0.95, i.churn * s.earlyChurn);
+    const alive = [1];
+    for (let a = 1; a <= HORIZON; a++) alive.push(alive[a - 1] * (a <= EARLY ? early : keep));
+
+    const billed = [0];
+    let cash = i.cash;
+    const rows = [{ month: 0, cash, mrr: i.customers * u.arpa }];
+    for (let m = 1; m <= HORIZON; m++) {
+      const old = Math.pow(keep, m);
+      const gone = m >= EXIT ? s.bigExit : 0;
+      let customers = i.customers * old - (gone > 0 ? Math.min(1, i.customers) * old : 0);
+      let mrr = i.customers * u.arpa * old * Math.pow(grow, m) * (1 - gone);
+      for (let a = 0; a < m; a++) {
+        customers += i.newCustomers * alive[a];
+        mrr += i.newCustomers * u.arpa * alive[a] * Math.pow(grow, a);
+      }
+      billed.push(mrr * (1 - s.leakage));
+      // Late payment moves receipts back; part months are split in proportion.
+      const lag = s.lateDays / 30, whole = Math.floor(lag), part = lag - whole;
+      const received = (billed[m - whole] || 0) * (1 - part) + (billed[m - whole - 1] || 0) * part;
+      cash += received - customers * u.serveFixed - billed[m] * i.fees - mrr * s.aiCost - i.spend - i.fixed;
+      rows.push({ month: m, cash, mrr });
+    }
+    const low = rows.reduce((a, r) => (r.cash < a.cash ? r : a), rows[0]);
+    const out = rows.find(r => r.cash < 0);
+    const gp = u.arpa * ((1 - s.leakage) * (1 - i.fees) - s.aiCost) - u.serveFixed;
+    const lifetime = 1 + early + early * early + Math.pow(early, 3) / i.churn;
+    return { rows, low, cashOut: out ? out.month : null, gap: Math.max(0, -low.cash), endCash: cash, gp, ltvCac: gp * lifetime / u.cac };
+  }
+
+  /* LTV / CAC as it comes out when one common shortcut is taken. */
+  function shortcuts(i) {
+    const u = unit(i), ratio = ltv => ltv / u.cac;
+    return [
+      ['model', u.ltvCac],
+      ['capped', ratio(u.ltvCapped)],
+      ['minusCac', u.ltvCac - 1],
+      ['yearlyChurn', ratio(u.gp * 12 / (1 - u.grr))],
+      ['hostingOnly', ratio((u.gp + i.support + i.success) / i.churn)],
+      ['revenue', ratio(u.arpa / i.churn)],
+      ['expansion', i.churn > i.expansion ? ratio(u.gp / (i.churn - i.expansion)) : null],
+      ['mixedPeriods', ratio(u.gp * 12 / i.churn)]
+    ].map(([key, value]) => ({ key, value }));
+  }
+
+  return { HORIZON, LIFETIME_CAP, unit, customerCurve, crossing, project, company, levers, solve, stress, shortcuts };
 });

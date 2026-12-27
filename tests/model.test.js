@@ -40,3 +40,20 @@ test('a customer who costs more than they pay is never repaid', () => {
   assert.equal(M.unit(bad).payback, Infinity);
   assert.equal(M.crossing(M.customerCurve(bad, 60)), null);
 });
+
+test('a stress test with nothing switched on equals the plan', () => {
+  const plan = M.company(base), calm = M.stress(base, {});
+  calm.rows.forEach((r, m) => near(r.cash, plan.rows[m].cash));
+  near(calm.ltvCac, M.unit(base).ltvCac);
+});
+
+test('late payment delays cash without changing what is billed', () => {
+  const calm = M.stress(base, {}), late = M.stress(base, { lateDays: 30 });
+  near(calm.endCash - late.endCash, calm.rows[36].mrr);
+});
+
+test('every stress effect lowers cash', () => {
+  const calm = M.stress(base, {});
+  for (const e of [{ aiCost: 0.06 }, { leakage: 0.03 }, { lateDays: 45 }, { earlyChurn: 3 }, { bigExit: 0.1 }])
+    M.stress(base, e).rows.slice(6).forEach((r, n) => assert.ok(r.cash < calm.rows[n + 6].cash));
+});

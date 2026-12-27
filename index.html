@@ -4,13 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Unit Economics Blueprint | B2B SaaS calculator by Oleksandra Hordieieva</title>
-<meta name="description" content="A B2B SaaS unit economics model you can drag. See what a customer costs, when they pay it back, when the cash runs out and which lever is worth the most. Built by Oleksandra Hordieieva.">
+<meta name="description" content="A B2B SaaS unit economics model you can drag. See when the cash runs out, stress test the plan against five effects that ratios miss, and find out why two tools give two answers. Built by Oleksandra Hordieieva.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Unit Economics Blueprint">
-<meta property="og:description" content="What a customer costs, when they pay it back, when the cash runs out, and which lever is worth the most.">
+<meta property="og:description" content="The ratio looks healthy. When does the cash run out? A SaaS model with a stress test for what ratios miss.">
 <meta property="og:url" content="https://alessandra09.github.io/unit-economics-blueprint/">
 <meta property="og:image" content="https://alessandra09.github.io/unit-economics-blueprint/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b2553">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b2553'/%3E%3Cpath d='M5 16h22M6 26 26 6' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -21,21 +23,24 @@
 <header class="top">
   <h1>The Unit Economics Blueprint</h1>
   <nav aria-label="Sections">
+    <a href="#stress">Stress test</a>
+    <a href="#reconcile">Reconcile</a>
     <a href="#levers">Levers</a>
-    <a href="#targets">Targets</a>
     <a href="#spec">Metrics</a>
     <a href="#notes">Method</a>
   </nav>
 </header>
 
 <main>
-  <section class="verdict" aria-live="polite">
-    <h2 id="verdict"></h2>
+<div class="wide">
+  <section class="verdict">
+    <p class="context" id="context"></p>
+    <h2 id="verdict" aria-live="polite"></h2>
     <p id="verdict-sub"></p>
   </section>
 
   <div class="bar">
-    <div class="presets" role="group" aria-label="Example companies" id="presets"></div>
+    <div class="presets" role="group" aria-label="Sample companies" id="presets"></div>
     <div class="actions">
       <button type="button" id="pin">Compare from here</button>
       <button type="button" id="reset">Reset</button>
@@ -71,6 +76,41 @@
       <div id="fields"></div>
     </form>
   </div>
+
+</div>
+
+<div class="wide deep">
+  <section class="band" id="stress">
+    <div class="head">
+      <h2 id="stress-title"></h2>
+      <p>A ratio built from averages hides these five things, and a template or an AI assistant covers them only if someone asks. Switch each one on or off and set its size.</p>
+    </div>
+    <div class="duo">
+      <div class="effects" id="effects"></div>
+      <figure class="sheet">
+        <figcaption><b>Cash balance, planned and stressed</b><span>Dashed: the plan above. Solid: with the effects you switched on.</span></figcaption>
+        <div class="plot"><svg id="fig-stress" role="img" aria-labelledby="fig-stress-text"></svg><div class="tip" hidden></div></div>
+        <p class="sr" id="fig-stress-text"></p>
+        <dl class="block" id="block-stress"></dl>
+      </figure>
+    </div>
+  </section>
+</div>
+
+<div class="wide light">
+  <section class="band" id="reconcile">
+    <div class="head">
+      <h2 id="reconcile-title"></h2>
+      <p>Same inputs, same company. Only the method changes. If a deck, a template or an AI assistant gave you a different ratio, enter it to see which method could explain it.</p>
+    </div>
+    <div class="ask">
+      <label for="their">The ratio you were given</label>
+      <input type="text" inputmode="decimal" id="their" placeholder="4.4" autocomplete="off">
+      <p id="their-result" aria-live="polite"></p>
+    </div>
+    <ol class="ratios" id="ratios"></ol>
+    <p class="aside">Why check at all: in <a href="https://arxiv.org/pdf/2610.31711" target="_blank" rel="noopener">MBABench-2.0</a>, a 2026 test of AI agents on 101 financial spreadsheet tasks, the best agent passed 16%. Misread instructions and weak judgment caused far more wrong answers than building errors did.</p>
+  </section>
 
   <section class="band" id="levers">
     <div class="head">
@@ -126,17 +166,27 @@
 
   <section class="band split" id="notes">
     <div>
+      <h2>What the evidence says</h2>
+      <dl class="revs">
+        <dt>AI usage cost</dt><dd>84% of 372 companies said AI costs cut gross margin by more than 6%. <a href="https://cfodive.com/news/one-in-four-firms-miss-ai-cost-projections-50percent-or-more-survey/" target="_blank" rel="noopener">Benchmarkit and Mavvrik survey, 2025</a></dd>
+        <dt>Late payment</dt><dd>Nearly four in five companies in Western Europe report late payments. <a href="https://group.atradius.com/knowledge-and-research/news/four-in-five-companies-in-western-europe-faced-with-late-payments" target="_blank" rel="noopener">Atradius, 2026</a></dd>
+        <dt>Unbilled revenue</dt><dd>MGI Research puts leakage at 3% to 5% of revenue or more. This is an analyst estimate, not a measured average. <a href="https://mgiresearch.com/research/revenue-leakage/" target="_blank" rel="noopener">MGI Research, 2025</a></dd>
+        <dt>Uneven churn</dt><dd>Retention usually rises as a cohort ages, because customers likely to leave go first. A single rate hides it, and in this study it undervalued the customers who stay. <a href="https://faculty.wharton.upenn.edu/wp-content/uploads/2012/04/Fader_hardie_contractual_mksc_10.pdf" target="_blank" rel="noopener">Fader and Hardie, Marketing Science, 2010</a></dd>
+        <dt>LTV as a forecast</dt><dd>In 28.3% of real customer cohorts, actual value differed from the formula by more than half. <a href="https://chartmogul.com/reports/saas-ltv-report/" target="_blank" rel="noopener">ChartMogul, 3,331 accounts</a></dd>
+      </dl>
+      <p>Mavvrik, Atradius, MGI and ChartMogul sell products or research in these areas. Treat their figures as indications.</p>
+    </div>
+    <div>
       <h2>What the model assumes</h2>
       <ul>
         <li>Cost to serve (hosting, support, customer success, third-party fees) is counted once, inside gross margin. The same margin drives LTV, payback and cash.</li>
-        <li>Churn is a flat monthly rate. Real cohorts usually lose more customers early, so check yours before trusting a long lifetime.</li>
+        <li>Churn is a flat monthly rate. The early churn test adds losses on top of that rate instead of redistributing them.</li>
         <li>LTV ignores expansion. The customer drawing includes it, along with churn, so its payback can differ from the simple one.</li>
-        <li>Customers pay monthly. Annual prepayment would improve cash. Tax, debt and hiring steps are left out.</li>
+        <li>Customers pay monthly and on time unless the stress test says otherwise. Annual prepayment would improve cash. Tax, debt and hiring steps are left out.</li>
+        <li>Stress test sizes are starting points to replace with your own data, not forecasts.</li>
         <li>A price change in the lever test applies to new customers only and assumes the win rate holds.</li>
       </ul>
-    </div>
-    <div>
-      <h2>Revision record</h2>
+      <h2 class="next">Revision record</h2>
       <p>An audit of the first version found errors that made the results look better or worse than they were. All are corrected here.</p>
       <dl class="revs">
         <dt>Payback and LTV</dt><dd>Left out support, hosting and success costs, while the cohort chart included them. Now one margin feeds both.</dd>
@@ -146,6 +196,7 @@
       </dl>
     </div>
   </section>
+</div>
 </main>
 
 <footer>
@@ -156,7 +207,6 @@
   <div class="links">
     <a class="main" href="https://www.linkedin.com/in/oleksandra-hordieieva-41b143210/" target="_blank" rel="noopener">Message me on LinkedIn</a>
     <a href="https://github.com/alessandra09/unit-economics-blueprint" target="_blank" rel="noopener">Source and tests</a>
-    <a href="https://ko-fi.com/s/37bd52577d" target="_blank" rel="noopener">Excel model</a>
     <a href="https://www.tiktok.com/@sasha.the.analyst" target="_blank" rel="noopener">TikTok</a>
     <a href="https://www.instagram.com/oleksandra.the.analyst/" target="_blank" rel="noopener">Instagram</a>
   </div>
