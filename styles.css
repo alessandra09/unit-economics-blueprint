@@ -37,6 +37,8 @@ a:hover{text-decoration-color:currentColor}
 .name p{color:var(--soft);font-size:15px}
 /* The portrait stands on the panel below it and rises past the header. */
 #calculator{position:relative}
+/* A link to a view, such as #invoices, opens at the top of the page with the menu in sight. */
+#calculator,#invoices,#stress,#reconcile,#levers,#method,#targets,#spec,#notes{scroll-margin-top:200vh}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,38%);grid-template-rows:1fr auto;gap:0 20px}
 .verdict,.bar{grid-column:1}
 #face{display:block;grid-area:1/2/3/3;align-self:end;justify-self:center;width:100%;max-width:420px;height:auto;margin-top:-90px}
@@ -232,7 +234,7 @@ svg .bad{fill:var(--red-ink)}
 .needs dt{color:var(--soft)}
 .needs dd{font:600 18px var(--sans);font-variant-numeric:tabular-nums;text-align:right}
 .needs dd.txt{font:500 15px/1.4 var(--sans);letter-spacing:0}
-.needs small{grid-column:1/-1;color:var(--soft);font-size:15px}
+.needs .why{grid-column:1/-1;color:var(--soft);font:15px/1.55 var(--sans);text-align:left}
 .grid{width:100%;border-collapse:separate;border-spacing:2px;margin-top:20px;font:500 clamp(14px,1.2vw,16px) var(--sans);font-variant-numeric:tabular-nums;text-align:center;table-layout:fixed}
 .grid th{font-weight:400;color:var(--soft);padding:5px 1px;font-size:13px}
 .grid caption{caption-side:top;text-align:right;font:400 14px var(--sans);letter-spacing:0;color:var(--soft)}
@@ -268,6 +270,8 @@ details button{margin-block:8px 14px}
 footer{display:flex;justify-content:space-between;align-items:end;gap:28px 60px;flex-wrap:wrap;padding-block:clamp(40px,5vw,64px)}
 footer h2{font:600 28px/1.2 var(--sans)}
 footer p{color:var(--soft);max-width:56ch;margin-top:8px}
+footer .legal{flex:1 1 100%;max-width:none;margin-top:12px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+footer .legal a{color:inherit}
 .links{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
 .links a{padding-block:10px}
 .links .main{background:var(--pop);color:var(--deep);font-weight:600;text-decoration:none;padding:12px 20px;border-radius:3px}

@@ -14,7 +14,7 @@
   const cents = n => Math.round(n * 100) / 100;
 
   /* ---------- reading the file ---------- */
-  function split(text, sep) {
+  function split(text, sep, plain) {
     const rows = [];
     let row = [], cell = '', quoted = false;
     for (let i = 0; i < text.length; i++) {
@@ -23,13 +23,15 @@
         if (c !== '"') cell += c;
         else if (text[i + 1] === '"') { cell += '"'; i++; }
         else quoted = false;
-      } else if (c === '"' && cell.trim() === '') { quoted = true; cell = ''; }
+      } else if (c === '"' && !plain && cell.trim() === '') { quoted = true; cell = ''; }
       else if (c === sep) { row.push(cell.trim()); cell = ''; }
       else if (c === '\n' || c === '\r') {
         if (c === '\r' && text[i + 1] === '\n') i++;
         row.push(cell.trim()); rows.push(row); row = []; cell = '';
       } else cell += c;
     }
+    // A quote that never closes would swallow every row after it, so read quotes as plain text.
+    if (quoted) return split(text, sep, true);
     row.push(cell.trim()); rows.push(row);
     return rows.filter(r => r.some(x => x !== ''));
   }
@@ -55,21 +57,24 @@
     amount: [/^(total|invoice total|invoice amount|amount|gross|gross amount)( ?\(.*\))?$/, /total|gross/, /amount|value|^sum$/],
     number: [/^(invoice|inv|document|doc) ?(no|nr|num|number|id|#)\.?$/, /invoice.*(no|nr|num|id|#)|^(number|no|nr|ref|reference)\.?$/, /^invoice$|^id$/],
     due: [/due.*date|date.*due/, /^due/, /payable by/],
-    paid: [/(date|day).*(paid|payment)|(paid|payment).*(date|at|on)/, /^paid$/],
+    paid: [/\b(date|day)\b.*\b(paid|payment)\b|\b(paid|payment)\b.*\b(date|at|on)\b/, /^paid$/],
+    balance: [/^(open|outstanding|remaining) (balance|amount)$|^(balance|amount|total) (remaining|outstanding|open)$/, /^balance( due)?$|^(invoice ?)?amount ?due$|^(outstanding|open|unpaid)$/],
     currency: [/^currency/, /currency|^ccy$/],
-    status: [/^(invoice |payment )?status$/, /status|state/]
+    status: [/^(invoice |payment )?status$/, /\bstatus$/]
   };
   const NOT = { amount: /tax|vat|paid|due|balance|discount|refund|remaining|fee|subtotal/, customer: /\bid\b|number|email|phone|address|country|vat/, date: /due|paid|payment|period/ };
+  const YES = /^(yes|true|paid|y)$/i, SETTLED = /^((fully |paid in )?(paid|full|settled|closed|completed?|succeeded|refunded|credited)|paid in full|yes|true|y|uncollectible|written[ -]?off)$/;
+  const STATE = /paid|refund|credit|succeed|yes|no|true|false|open|due|draft|void|sent|settled|closed|outstanding|cancel|authori[sz]ed|complete|pending|uncollectible|written|issued|approved|late/i;
   function guess(t) {
     const names = t.header.map(h => h.toLowerCase().replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim()), map = {}, used = new Set();
     const sample = t.rows.slice(0, 200);
     const fits = (key, c) => {
       const v = sample.map(r => r[c] || '').filter(Boolean);
       if (!v.length) return key === 'due' || key === 'paid' || key === 'status';
-      const ok = v.filter(x => key === 'amount' ? number(x) !== null : dateParts(x)).length / v.length;
-      return key === 'amount' || key === 'date' || key === 'due' || key === 'paid' ? ok > 0.7 : true;
+      const right = { amount: x => number(x) !== null, balance: x => number(x) !== null, date: dateParts, due: dateParts, paid: x => dateParts(x) || /^(yes|no|true|false|y|n|paid|unpaid)$/i.test(x), status: x => STATE.test(x) }[key];
+      return !right || v.filter(right).length / v.length > 0.7;
     };
-    for (const key of ['due', 'paid', 'date', 'amount', 'customer', 'number', 'currency', 'status']) {
+    for (const key of ['balance', 'due', 'paid', 'date', 'amount', 'customer', 'number', 'currency', 'status']) {
       map[key] = -1;
       search: for (const strict of [true, false]) for (const re of NAMES[key]) for (let c = 0; c < names.length; c++) {
         if (used.has(c) || !re.test(names[c]) || (strict && NOT[key] && NOT[key].test(names[c])) || !fits(key, c)) continue;
@@ -81,10 +86,10 @@
 
   /* ---------- numbers and dates in local formats ---------- */
   function number(text, comma) {
-    let s = String(text).trim();
-    const minus = /^\(.*\)$/.test(s) || /^[^\d]*-/.test(s) || /-$/.test(s);
+    let s = String(text).trim().replace(/[\u2212\u2010-\u2015]/g, '-');
+    const minus = /^\D*\(.*\)\D*$/.test(s) || /^[^\d]*-/.test(s) || /-\D*$/.test(s) || /\d\s*cr\.?$/i.test(s);
     s = s.replace(/[^\d.,]/g, '');
-    if (!/\d/.test(s) || /[a-z]{4,}/i.test(text)) return null;
+    if (!/\d/.test(s) || /[a-z]{4,}/i.test(String(text).replace(/euros?|dollars?|pounds?/i, ''))) return null;
     const dot = s.lastIndexOf('.'), com = s.lastIndexOf(',');
     let dec = '';
     if (dot >= 0 && com >= 0) dec = dot > com ? '.' : ',';
@@ -99,14 +104,17 @@
   }
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   function dateParts(text) {
-    const s = String(text).trim();
+    let s = String(text).trim();
     let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?=\D|$)/.exec(s);
     if (m) return { y: +m[1], m: +m[2], d: +m[3] };
     m = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?=\D|$)/.exec(s);
     if (m) return { a: +m[1], b: +m[3], y: +m[4] < 100 ? 2000 + +m[4] : +m[4], dot: m[2] === '.' };
-    m = /^(\d{1,2})[\s-]+([a-z]{3})[a-z]*\.?,?[\s-]+(\d{4})/i.exec(s);
-    if (m && MONTHS.includes(m[2].toLowerCase())) return { y: +m[3], m: MONTHS.indexOf(m[2].toLowerCase()) + 1, d: +m[1] };
-    m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i.exec(s);
+    m = /^(\d{4})(\d{2})(\d{2})$/.exec(s);
+    if (m && +m[2] <= 12) return { y: +m[1], m: +m[2], d: +m[3] };
+    s = s.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/i, '');
+    m = /^(\d{1,2})(?:st|nd|rd|th)?[\s\-/]+([a-z]{3})[a-z]*\.?,?[\s\-/]+(\d{4}|\d{2})(?=\D|$)/i.exec(s);
+    if (m && MONTHS.includes(m[2].toLowerCase())) return { y: +m[3] < 100 ? 2000 + +m[3] : +m[3], m: MONTHS.indexOf(m[2].toLowerCase()) + 1, d: +m[1] };
+    m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i.exec(s);
     if (m && MONTHS.includes(m[1].toLowerCase())) return { y: +m[3], m: MONTHS.indexOf(m[1].toLowerCase()) + 1, d: +m[2] };
     if (/^\d{5}(\.\d+)?$/.test(s) && +s > 36000 && +s < 65000) { // spreadsheet day number
       const t = new Date((Math.floor(+s) - 25569) * DAY);
@@ -119,6 +127,15 @@
     const m = p.a === undefined ? p.m : dayFirst ? p.b : p.a, d = p.a === undefined ? p.d : dayFirst ? p.a : p.b;
     const t = Date.UTC(p.y, m - 1, d), back = new Date(t);
     return back.getUTCMonth() === m - 1 && back.getUTCDate() === d && p.y > 1990 && p.y < 2100 ? t / DAY : null;
+  }
+
+  const SIGNS = { '\u20ac': 'EUR', '\u00a3': 'GBP', '\u20b4': 'UAH', '\u20b9': 'INR', '\u00a5': 'JPY', 'z\u0142': 'PLN', '$': '$' };
+  // The currency written next to an amount or in the column name, or '' if there is none.
+  function coin(text) {
+    const code = /\b(USD|EUR|GBP|UAH|PLN|CHF|SEK|NOK|DKK|CZK|RON|HUF|BGN|CAD|AUD|NZD|JPY|INR|TRY|ILS|SGD|AED)\b/i.exec(text);
+    if (code) return code[1].toUpperCase();
+    for (const s in SIGNS) if (text.includes(s)) return SIGNS[s];
+    return '';
   }
 
   /* ---------- rows to invoices ---------- */
@@ -139,7 +156,8 @@
     let comma = 0;
     for (const r of t.rows) { const s = at(r, 'amount'); if (/,\d{1,2}\D*$/.test(s)) comma++; if (/\.\d{1,2}\D*$/.test(s)) comma--; }
     comma = comma === 0 ? undefined : comma > 0;
-    const day = s => toDay(dateParts(s), dayFirst), list = [], notes = { unread: 0, voided: 0, otherCurrency: 0, merged: 0, noDue: 0, unsure, dayFirst };
+    const day = s => toDay(dateParts(s), dayFirst), list = [], notes = { unread: 0, repeated: 0, voided: 0, otherCurrency: 0, merged: 0, noDue: 0, unsure, dayFirst };
+    const named = coin(t.header[map.amount] || '');
     for (let i = 0; i < t.rows.length; i++) {
       const r = t.rows[i], customer = at(r, 'customer').replace(/\s+/g, ' ').trim(), d = day(at(r, 'date')), amount = number(at(r, 'amount'), comma);
       const status = at(r, 'status').toLowerCase();
@@ -150,8 +168,9 @@
       const paid = day(paidText);
       list.push({
         row: i, customer, key: customer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || customer, number: at(r, 'number'), day: d, amount, due: day(at(r, 'due')), paid,
-        settled: paid !== null || /^(paid|settled|closed|yes|true)$/.test(status) || /^(yes|true|paid)$/i.test(paidText) || /uncollectible|written/.test(status),
-        currency: at(r, 'currency').toUpperCase() || (/€/.test(at(r, 'amount')) ? 'EUR' : /£/.test(at(r, 'amount')) ? 'GBP' : '')
+        settled: paid !== null || SETTLED.test(status.trim()) || YES.test(paidText),
+        balance: number(at(r, 'balance'), comma),
+        currency: coin(at(r, 'currency')) || at(r, 'currency').toUpperCase() || coin(at(r, 'amount')) || named
       });
     }
     // One currency at a time: adding different ones would give a meaningless total.
@@ -160,17 +179,33 @@
     const currency = Object.keys(count).sort((a, b) => count[b] - count[a])[0] || '';
     let kept = list.filter(x => x.currency === currency);
     notes.otherCurrency = list.length - kept.length;
-    // An export with one row per line item: add the lines of each invoice together.
+    // Several rows can share one invoice number. Three layouts do this:
+    // line items with their own amounts, line items that each repeat the invoice total, and real repeats.
     const groups = new Map();
-    for (const x of kept) if (x.number) { const k = x.key + '|' + x.number; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
+    for (const x of kept) if (x.number) { const k = x.key + '|' + x.number + '|' + x.day; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
+    const many = [...groups.values()].filter(g => g.length > 1), equal = g => g.every(x => x.amount === g[0].amount);
+    const oneSign = many.filter(g => g.every(x => x.amount > 0)), alike = oneSign.filter(equal);
+    const lines = alike.length < oneSign.length / 2;
+    const totals = !lines && (alike.some(g => g.length > 2) || alike.length >= Math.max(3, groups.size * 0.2));
     const drop = new Set();
-    for (const g of groups.values()) {
-      if (g.length < 2 || (g.length === 2 && g[0].amount === g[1].amount)) continue;
-      g[0].amount = cents(sum(g.map(x => x.amount)));
-      g.slice(1).forEach(x => drop.add(x)); notes.merged += g.length - 1;
+    for (const g of many) {
+      const same = equal(g);
+      if (same && !lines && !totals) continue; // a real repeat, left for the checks
+      if (!same || lines) {
+        g[0].amount = cents(sum(g.map(x => x.amount)));
+        if (g[0].balance !== null && !g.every(x => x.balance === g[0].balance)) g[0].balance = cents(sum(g.map(x => x.balance || 0)));
+        notes.merged += g.length - 1;
+      } else notes.repeated += g.length - 1;
+      g.slice(1).forEach(x => drop.add(x));
     }
     kept = kept.filter(x => !drop.has(x) && x.amount !== 0);
-    return { list: kept, notes, currency, hasPaid: map.paid >= 0 || map.status >= 0, hasDue: map.due >= 0 };
+    // A balance column tells what is still owed, but only if it differs from the amount somewhere.
+    const useBalance = map.balance >= 0 && kept.some(x => x.balance !== null && x.balance !== x.amount);
+    for (const x of kept) {
+      if (!useBalance || x.balance === null || x.amount < 0) x.balance = null;
+      else if (x.balance <= 0) x.settled = true;
+    }
+    return { list: kept, notes, currency, hasPaid: map.paid >= 0 || map.status >= 0 || useBalance, hasDue: map.due >= 0 };
   }
 
   /* ---------- the checks ---------- */
@@ -181,7 +216,9 @@
     if (!all.length) return null;
     const terms = opt.terms === undefined ? RULE.terms : opt.terms;
     const last = Math.max(...[Math.max(...chunk(all, x => x.day)), Math.max(...chunk(all, x => x.paid === null ? -1 : x.paid))]);
-    const asOf = opt.asOf === undefined || opt.asOf === null ? last : opt.asOf;
+    // A mistyped year must not push the date of the check into the future.
+    const today = opt.today === undefined || opt.today === null || opt.today < all[0].day ? Infinity : opt.today;
+    const asOf = opt.asOf === undefined || opt.asOf === null ? Math.min(last, today) : opt.asOf;
     const list = all.filter(x => x.day <= asOf), first = list.length ? list[0].day : asOf;
     const isPaid = x => x.settled && (x.paid === null || x.paid <= asOf);
     const byCustomer = new Map();
@@ -194,23 +231,34 @@
       // 1. Billed twice: same number and amount, or same amount within a week under another number.
       const days = [...new Set(bills.map(x => x.day))], usual = median(days.slice(1).map((d, i) => d - days[i]));
       const often = days.length >= 4 && usual <= 10;
-      for (let i = 1; i < bills.length; i++) {
-        for (let j = i - 1; j >= 0; j--) {
-          const a = bills[j], b = bills[i];
-          if (extra.has(a) || a.amount !== b.amount) continue;
-          const sameNo = a.number && a.number === b.number, near = b.day - a.day <= RULE.sameWithin;
-          if (!sameNo && (!near || often)) continue;
-          const back = credits.find(c => !c.used && c.x.amount === -b.amount && c.x.day >= b.day && c.x.day - b.day <= RULE.creditWithin);
-          extra.add(b);
-          if (back) { back.used = true; reversed.add(back.x); } // already corrected with a credit note
-          else twice.push({ customer: b.customer, first: a, second: b, amount: b.amount, sameNumber: !!sameNo });
-          break;
-        }
+      // Look back only at bills of the same amount, so one customer with a huge history stays fast.
+      const bySum = new Map(), byNumber = new Map(), pairs = [];
+      for (const b of bills) {
+        const id = b.number + '|' + b.amount, earlier = bySum.get(b.amount), before = earlier && earlier[earlier.length - 1];
+        let a = b.number ? byNumber.get(id) : undefined;
+        if (!a && before && !often && b.day - before.day <= RULE.sameWithin) a = before;
+        if (a) { pairs.push([a, b]); continue; }
+        if (earlier) earlier.push(b); else bySum.set(b.amount, [b]);
+        if (b.number) byNumber.set(id, b);
+      }
+      // The same pair of bills month after month is how this customer is billed, for example two sites.
+      const usualPairs = pairs.filter(([a, b]) => !(a.number && a.number === b.number)), pattern = usualPairs.length >= 3 && usualPairs.length >= days.length * 0.5;
+      const refunds = new Map();
+      for (const c of credits) (refunds.get(-c.x.amount) || refunds.set(-c.x.amount, []).get(-c.x.amount)).push(c);
+      for (const [a, b] of pairs) {
+        const sameNo = !!a.number && a.number === b.number;
+        if (pattern && !sameNo) continue;
+        const back = (refunds.get(b.amount) || []).find(c => !c.used && c.x.day >= b.day && c.x.day - b.day <= RULE.creditWithin);
+        extra.add(b);
+        if (back) { back.used = true; reversed.add(back.x); } // already corrected with a credit note
+        else twice.push({ customer: b.customer, first: a, second: b, amount: b.amount, sameNumber: sameNo });
       }
       // An open invoice cancelled in full by a later credit note is not owed.
+      const unpaid = new Map();
+      if (credits.length) for (const x of bills) if (!extra.has(x) && !isPaid(x)) (unpaid.get(x.amount) || unpaid.set(x.amount, []).get(x.amount)).push(x);
       for (const c of credits) {
         if (c.used) continue;
-        const open = bills.find(x => !extra.has(x) && !credited.has(x) && !isPaid(x) && x.amount === -c.x.amount && x.day <= c.x.day);
+        const open = (unpaid.get(-c.x.amount) || []).find(x => !credited.has(x) && x.day <= c.x.day);
         if (open) { credited.add(open); c.used = true; }
       }
       // 2. A schedule: at least four billing days, most of them evenly spaced.
@@ -246,14 +294,15 @@
 
     // 4. Late money.
     const bills = list.filter(x => x.amount > 0 && !extra.has(x) && !credited.has(x)), dueOf = x => x.due === null ? x.day + terms : x.due;
-    const overdue = rec.hasPaid ? bills.filter(x => !isPaid(x) && dueOf(x) < asOf).map(x => ({ customer: x.customer, bill: x, amount: x.amount, days: asOf - dueOf(x) })).sort((a, b) => b.amount - a.amount) : [];
+    const owed = x => x.balance === null ? x.amount : Math.min(x.balance, x.amount);
+    const overdue = rec.hasPaid ? bills.filter(x => !isPaid(x) && dueOf(x) < asOf).map(x => ({ customer: x.customer, bill: x, amount: owed(x), days: asOf - dueOf(x) })).sort((a, b) => b.amount - a.amount) : [];
     const paidBills = rec.hasPaid ? bills.filter(x => x.paid !== null && x.paid <= asOf) : [];
     const span = Math.max(1, asOf - first);
     const lateDays = x => Math.max(0, Math.min(asOf, x.paid !== null && x.paid <= asOf ? x.paid : isPaid(x) ? dueOf(x) : asOf) - dueOf(x));
     const late = rec.hasPaid ? {
       paidCount: paidBills.length, paidLate: paidBills.filter(x => x.paid > dueOf(x)).length,
       averageDays: paidBills.length ? sum(paidBills.map(x => x.amount * (x.paid - dueOf(x)))) / sum(paidBills.map(x => x.amount)) : null,
-      stuck: sum(bills.map(x => x.amount * lateDays(x))) / span,
+      stuck: sum(bills.map(x => (isPaid(x) ? x.amount : owed(x)) * lateDays(x))) / span,
       buckets: [[1, 30], [31, 60], [61, 90], [91, Infinity]].map(([a, b]) => sum(overdue.filter(o => o.days >= a && o.days <= b).map(o => o.amount)))
     } : null;
 
@@ -281,13 +330,13 @@
     };
 
     // 7. Holes in the numbering.
-    const series = {};
+    const series = new Map();
     for (const x of list) {
       const m = /^(.*?)(\d+)$/.exec(x.number);
-      if (m && m[2].length < 12) (series[m[1]] = series[m[1]] || { width: m[2].length, set: new Set() }).set.add(+m[2]);
+      if (m && m[2].length < 12) (series.get(m[1]) || series.set(m[1], { width: m[2].length, set: new Set() }).get(m[1])).set.add(+m[2]);
     }
     const missing = [];
-    for (const [prefix, s] of Object.entries(series)) {
+    for (const [prefix, s] of series) {
       const n = [...s.set].sort((a, b) => a - b), range = n[n.length - 1] - n[0] + 1;
       if (n.length < 10 || n.length / range < 0.8) continue;
       for (let v = n[0]; v < n[n.length - 1]; v++) if (!s.set.has(v)) missing.push(prefix + String(v).padStart(s.width, '0'));
@@ -329,7 +378,7 @@
       if ((name === 'Cobalt Bakeries' && m === 5) || (name === 'Harbour Textiles' && m === 10)) put(day + 2); // billed twice
       if (m === 7 && name === 'Kestrel Travel') no++; // a number that was never used
     }
-    return 'Invoice number,Customer,Invoice date,Due date,Total,Paid date\n' + out.map(r => r.join(',')).join('\n');
+    return 'Invoice number,Customer,Invoice date,Due date,Total (USD),Paid date\n' + out.map(r => r.join(',')).join('\n');
   }
   return { table, guess, records, check, sample, number, dateParts, toDay, RULE, MONTH };
 });

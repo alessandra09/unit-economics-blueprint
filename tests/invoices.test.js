@@ -121,3 +121,86 @@ test('100,000 rows finish quickly', () => {
   const t0 = Date.now(); run(rows.join('\n'));
   assert.ok(Date.now() - t0 < 5000);
 });
+
+const read = text => { const t = I.table(text); return I.records(t, I.guess(t)); };
+
+test('number and date formats seen in real exports', () => {
+  for (const [text, n] of [['\u22121,234.50', -1234.5], ['1200 Euro', 1200], ['100.00 CR', -100], ["1'234.50", 1234.5], ['$ (45.10)', -45.1], ['1\u00a0234,56 \u20ac', 1234.56], ['1.234.567', 1234567], ['about three', null], ['Order 12', null], ['', null]])
+    assert.equal(I.number(text), n, text);
+  for (const text of ['5-Jan-26', '05/Jan/2026', '5th January 2026', 'Mon, 5 Jan 2026', 'January 5th, 2026', '20260105', '2026-01-05T23:59:59Z', '46027'])
+    assert.equal(I.toDay(I.dateParts(text), false), day(2026, 1, 5), text);
+  for (const text of ['31/02/2026', '2026-13-01', '99999999', 'soon']) assert.equal(I.toDay(I.dateParts(text), true), null, text);
+});
+
+test('line items that repeat the invoice total are not counted twice', () => {
+  const rows = ['InvoiceNumber,ContactName,InvoiceDate,Total,Description'];
+  for (let i = 1; i <= 6; i++) for (let k = 0; k < (i % 3) + 1; k++) rows.push(`${i},Acme ${i},2026-0${i}-04,500,Item ${k}`);
+  const rec = read(rows.join('\n'));
+  assert.equal(rec.list.length, 6);
+  assert.equal(rec.list.reduce((t, x) => t + x.amount, 0), 3000);
+  assert.equal(I.check(rec).twice.length, 0);
+});
+
+test('line items with their own amounts are added up, equal ones too', () => {
+  const rec = read('No,Customer,Date,Amount\n1,A,2026-01-01,10\n1,A,2026-01-01,20\n2,B,2026-01-02,30\n2,B,2026-01-02,5\n3,C,2026-01-03,7\n3,C,2026-01-03,7');
+  assert.deepEqual(rec.list.map(x => x.amount), [30, 35, 14]);
+});
+
+test('a balance column gives what is still owed', () => {
+  const rec = read('No,Customer,Date,Due date,Total,Open balance\n1,A,2026-01-01,2026-01-31,100,0\n2,B,2026-01-01,2026-01-31,100,40\n3,C,2026-04-01,2026-04-30,100,100');
+  const r = I.check(rec);
+  assert.equal(r.sums.overdue, 40);
+});
+
+test('a State column is an address, not a payment status', () => {
+  const rec = read('No,Customer,State,Date,Total\n1,A,CA,2026-01-01,100\n2,B,NY,2026-05-01,100');
+  assert.equal(rec.hasPaid, false);
+  for (const s of ['Paid in full', 'PAID', 'Fully paid', 'Closed', 'Refunded']) assert.equal(read(`Customer,Date,Total,Status\nA,2026-01-01,5,${s}\nB,2026-01-02,5,Open`).list[0].settled, true, s);
+  for (const s of ['Unpaid', 'Partially paid', 'Not paid', 'Open']) assert.equal(read(`Customer,Date,Total,Status\nA,2026-01-01,5,${s}\nB,2026-01-02,5,Open`).list[0].settled, false, s);
+});
+
+test('two equal bills every month are normal, one extra bill is not', () => {
+  const rows = ['No,Customer,Date,Amount'];
+  let n = 0;
+  for (let m = 1; m <= 9; m++) { rows.push(`${++n},Two sites,2026-0${m}-03,90`, `${++n},Two sites,2026-0${m}-03,90`, `${++n},One site,2026-0${m}-05,70`); }
+  rows.push(`${++n},One site,2026-05-07,70`);
+  const r = run(rows.join('\n')).r;
+  assert.equal(r.twice.length, 1);
+  assert.equal(r.twice[0].customer, 'One site');
+  assert.equal(r.revenue[0].amount, 1620);
+});
+
+test('broken and hostile files do not crash or lose rows', () => {
+  const quote = read('Customer,Date,Amount\n"Acme,2026-01-01,5\nBolt,2026-01-02,6\nCore,2026-01-03,7');
+  assert.equal(quote.list.length, 3);
+  const odd = ['No,Customer,Date,Amount'];
+  for (let i = 1; i < 15; i++) odd.push(`__proto__${i},constructor,2026-01-${String(i).padStart(2, '0')},${i}`, `constructor${i},__proto__,2026-01-${String(i).padStart(2, '0')},${i}`);
+  assert.equal(run(odd.join('\n')).r.customers, 2);
+  let seed = 3;
+  const rnd = n => (seed = (seed * 16807) % 2147483647) % n, bits = ['"', ',', ';', '\t', '\n', '\r\n', 'Customer', 'Date', 'Amount', '2026-01-05', '1.234,5', '-', '(', '\u0000', '<b>', '=1+1', 'Total', '5', ' ', '\ud83d'];
+  for (let k = 0; k < 3000; k++) {
+    let s = k % 2 ? 'Customer,Date,Amount,Paid date\n' : '';
+    for (let i = rnd(60); i >= 0; i--) s += bits[rnd(bits.length)];
+    const t = I.table(s), map = I.guess(t);
+    if (map.customer < 0) map.customer = 0;
+    I.check(I.records(t, map));
+  }
+});
+
+test('a mistyped year does not move the date of the check', () => {
+  const rec = read('Customer,Date,Due date,Total,Paid date\nA,2026-01-01,2026-01-31,5,2062-02-01\nB,2026-03-01,2026-03-31,5,');
+  assert.equal(I.check(rec, { today: day(2026, 6, 1) }).asOf, day(2026, 6, 1));
+});
+
+test('one customer with 60,000 equal bills finishes quickly', () => {
+  const rows = ['No,Customer,Date,Amount,Paid date'];
+  for (let i = 0; i < 60000; i++) rows.push(`${i},Solo,${iso(day(2020, 1, 1) + i % 2000)},${i % 5 ? 10 : -10},`);
+  const t0 = Date.now(); run(rows.join('\n'));
+  assert.ok(Date.now() - t0 < 5000, String(Date.now() - t0));
+});
+
+test('the currency comes from the column, the amount or the header', () => {
+  assert.equal(read('Customer,Date,Amount (EUR)\nA,2026-01-01,5').currency, 'EUR');
+  assert.equal(read('Customer,Date,Amount\nA,2026-01-01,\u20b4 5').currency, 'UAH');
+  assert.equal(read('Customer,Date,Amount\nA,2026-01-01,5').currency, '');
+});
