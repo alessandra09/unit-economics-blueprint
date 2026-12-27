@@ -84,7 +84,7 @@
   function load() {
     const m = /^#m=([-\d.,e]+)$/.exec(location.hash);
     let saved = null;
-    try { saved = localStorage.getItem('ueb2'); } catch (e) { /* storage blocked */ }
+    try { saved = sessionStorage.getItem('ueb2'); } catch (e) { /* storage blocked */ }
     return (m && decode(m[1])) || decode(saved);
   }
 
@@ -111,6 +111,8 @@
     }
   }
   function parse(f, text) {
+    // A single comma that is not followed by three digits is a decimal comma, as in 1,5%.
+    text = text.replace(/^([^.,]*),(\d{1,2}|\d{4,})(?=\D*$)/, '$1.$2');
     const m = /^\s*\$?\s*([\d,\s]*\.?\d+)\s*([kmb%]?)\s*$/i.exec(text);
     if (!m) return null;
     const v = parseFloat(m[1].replace(/[,\s]/g, '')) * ({ k: 1e3, m: 1e6, b: 1e9 }[m[2].toLowerCase()] || 1);
@@ -440,11 +442,13 @@
 
   // One short finding, then one sentence that explains it.
   function verdict(r) {
-    const { u, co } = r, back = times(u.ltvCac), passes = u.ltvCac >= 3;
+    const { u, co } = r, passes = u.ltvCac >= 3;
+    // 2.97x would round to 3.0x and seem to pass.
+    const back = !passes && u.ltvCac >= 2.95 ? (Math.floor(u.ltvCac * 100) / 100).toFixed(2) + 'x' : times(u.ltvCac);
     if (u.gp <= 0) return ['Every sale loses money', `A customer pays ${money(u.arpa)} a month and costs ${money(u.cogs)} to serve. Fix the price or the cost to serve first.`];
     const each = passes ? `Each customer returns ${back} what they cost to win.` : `Customers return only ${back} what they cost to win. The usual test is 3x.`;
     if (co.cashOut !== null) return [`Cash runs out in month ${co.cashOut}`,
-      `${each} ${passes ? 'The company still' : 'It'} ${co.stillBurning ? `is ${short(co.gap)} short by month 36` : `needs ${short(co.gap)} more before it funds itself`}.`];
+      `${each} The company ${co.stillBurning ? `is still ${short(co.gap)} short in month 36` : `${passes ? 'still ' : ''}needs ${short(co.gap)} more before it funds itself`}.`];
     if (r.repaid === null) return ['Customers leave too early', `Winning one costs ${money(u.cac)}. With ${pct(input.churn)} lost every month, they go before they pay it back.`];
     if (!passes) return ['Cash lasts, growth stalls', `${each} At this churn the company stops growing at about ${group(u.ceiling)} customers.`];
     if (co.stillBurning) return ['Cash lasts, but still falls', `${each} There is ${short(co.endCash)} left in month 36.`];
@@ -487,7 +491,7 @@
         : ['Or monthly cost to serve', money(n.serve), change(u.serveFixed, n.serve) + ', before fees']);
     }
     if (n.churn3x !== null) rows.push(['Highest churn that keeps LTV / CAC at 3x', pct(n.churn3x, 2), `Today it is ${pct(input.churn, 2)} a month`]);
-    $('needs').innerHTML = rows.map(([a, b, c, t]) => `<div><dt>${a}</dt><dd class="${t ? 'txt' : ''}">${b}</dd><small>${c}</small></div>`).join('');
+    $('needs').innerHTML = rows.map(([a, b, c, t]) => `<div><dt>${a}</dt><dd class="${t ? 'txt' : ''}">${b}</dd><dd class="why">${c}</dd></div>`).join('');
   }
 
   function grid(r) {
@@ -570,7 +574,7 @@
     document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', same(input, PRESETS[b.dataset.p])));
     for (const [id, key] of [['lever-measure', 'measure'], ['lever-step', 'step'], ['target-months', 'target']])
       document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(ui[key])));
-    if (!frame && !drag) try { localStorage.setItem('ueb2', encode(input)); } catch (e) { /* storage blocked */ }
+    if (!frame && !drag) try { sessionStorage.setItem('ueb2', encode(input)); } catch (e) { /* storage blocked */ }
   }
 
   base = PRESETS[FIRST];

@@ -130,8 +130,8 @@
     <details><summary>How each check works</summary>
       <ul class="rules">
         <li><b>Maybe never billed.</b> A customer has at least four bills on a steady schedule, and one is skipped. The estimate is the lower of the bills on either side. One bill at least 25% below a steady amount is also listed.</li>
-        <li><b>Maybe billed twice.</b> The same customer and amount again under the same number, or within 7 days. Repeats already corrected by a credit note are not listed.</li>
-        <li><b>Overdue.</b> No paid date and the due date has passed. Part payments are not seen.</li>
+        <li><b>Maybe billed twice.</b> The same customer and amount again under the same number, or within 7 days. A pair that repeats month after month is treated as normal billing. Repeats already corrected by a credit note are not listed.</li>
+        <li><b>Overdue.</b> No paid date and the due date has passed. A column with the amount still owed is used if the file has one. Without it, part payments are not seen.</li>
         <li><b>Customers lost.</b> A steady schedule stops for more than 1.6 times its usual interval. Lost customers are divided by all customer months in the file.</li>
         <li><b>Limits.</b> These are questions to check, not proof. One-off sales and customers with fewer than four bills cannot show a gap.</li>
       </ul>
@@ -278,6 +278,7 @@
     <a href="https://www.tiktok.com/@sasha.the.analyst" target="_blank" rel="noopener">TikTok</a>
     <a href="https://www.instagram.com/oleksandra.the.analyst/" target="_blank" rel="noopener">Instagram</a>
   </div>
+  <p class="legal">For planning and learning. Not financial, tax, legal or audit advice. No cookies or analytics. Calculator numbers stay in this tab. GitHub hosts the page and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" target="_blank" rel="noopener">logs visitor IP addresses for security</a>.</p>
 </footer>
 
 <script src="model.js"></script>

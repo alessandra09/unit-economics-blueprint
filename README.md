@@ -28,7 +28,7 @@ The example companies are illustrative, not real.
 - `model.js` holds every calculation as a pure function, separate from the page.
 - `tests/reference_model.py` is a second model that shares no code with the first. It tracks each monthly cohort separately with exact fractions and compares 26 outputs, including every stress test and ratio method, across 300 random companies.
 - `tests/model.test.js` covers hand-checked values and accounting identities.
-- `tests/invoices.test.js` plants known faults in 200 random companies and checks that `invoices.js` finds exactly those amounts. It also covers date, number and currency formats.
+- `tests/invoices.test.js` plants known faults in 200 random companies and checks that `invoices.js` finds exactly those amounts. It also covers date, number and currency formats, line-item exports, balance columns and 3,000 deliberately broken files.
 
 ```
 node --test tests/model.test.js tests/invoices.test.js
