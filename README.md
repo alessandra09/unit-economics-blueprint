@@ -7,6 +7,8 @@ A B2B SaaS unit economics model you can drag. It answers four questions a founde
 3. Which lever is worth the most in cash or ARR by month 36?
 4. What would have to change to hit a 12, 18 or 24 month payback?
 
+The start page holds only the calculator. Stress test, Reconcile, Levers and Method open as separate views from the menu, and each has its own address, such as `#stress`.
+
 Two parts go beyond the usual calculator:
 
 - **Stress test.** Five effects that averages hide: AI usage cost, unbilled revenue, late payment, early churn and losing the biggest customer. Each has a switch, a size and its own cost in cash.
@@ -54,6 +56,8 @@ Benchmark medians come from the [2025 SaaS Performance Metrics Benchmarks](https
 
 ## Run it
 
-Open `index.html` in a browser. No build step and no dependencies.
+Open `index.html` in a browser. No build step and no dependencies. Fonts (IBM Plex, [SIL Open Font License](fonts/LICENSE.txt)) are served from this repository, so the page makes no requests to other sites.
+
+The portrait on the start page is drawn by `portrait.js` from a grid of dot sizes. No photograph is stored here.
 
 Built by Oleksandra Hordieieva, Financial and Revenue Operations Analyst. [LinkedIn](https://www.linkedin.com/in/oleksandra-hordieieva-41b143210/)

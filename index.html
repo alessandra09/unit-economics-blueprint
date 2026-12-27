@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-show="calculator">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,41 +11,59 @@
 <meta property="og:url" content="https://alessandra09.github.io/unit-economics-blueprint/">
 <meta property="og:image" content="https://alessandra09.github.io/unit-economics-blueprint/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b2553">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b2553'/%3E%3Cpath d='M5 16h22M6 26 26 6' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#1735c9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231735c9'/%3E%3Cpath d='M5 16h22M6 26 26 6' stroke='%23ffd24a' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/ibm-plex-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<script>
+  // Each part of the site is a view named in the address, such as #stress.
+  // Set it before the first paint. Without JavaScript every part is shown.
+  (function () {
+    const old = { targets: 'levers', spec: 'method', notes: 'method' }, name = location.hash.slice(1);
+    const view = old[name] || name, root = document.documentElement;
+    root.dataset.show = ['stress', 'reconcile', 'levers', 'method'].includes(view) ? view : 'calculator';
+    root.classList.add('js');
+  })();
+</script>
 </head>
 <body>
 
 <header class="top">
-  <h1>The Unit Economics Blueprint</h1>
+  <div class="name">
+    <h1>The Unit Economics Blueprint</h1>
+    <p>by Oleksandra Hordieieva</p>
+  </div>
   <nav aria-label="Sections">
+    <a href="#calculator">Calculator</a>
     <a href="#stress">Stress test</a>
     <a href="#reconcile">Reconcile</a>
     <a href="#levers">Levers</a>
-    <a href="#spec">Metrics</a>
-    <a href="#notes">Method</a>
+    <a href="#method">Method</a>
   </nav>
 </header>
 
 <main>
-<div class="wide">
+<div class="strip" data-view="stress reconcile levers method"><p id="strip"></p><a href="#calculator">Change the numbers</a></div>
+
+<div class="wide" data-view="calculator" id="calculator">
+  <!-- The sample text below is replaced by app.js. It is here so the page does not jump while loading. -->
+  <div class="hero">
+  <canvas id="face" role="img" aria-label="Portrait of Oleksandra Hordieieva drawn in dots"></canvas>
   <section class="verdict">
-    <p class="context" id="context"></p>
-    <h2 id="verdict" aria-live="polite"></h2>
-    <p id="verdict-sub"></p>
+    <p class="context" id="context">Sample company. Change any number to make it yours.</p>
+    <h2 id="verdict" aria-live="polite">Customers look profitable. Cash still runs out in month 11.</h2>
+    <p id="verdict-sub">LTV / CAC is 3.5x, above the usual 3x test. It needs $122k more to reach the month where it funds itself.</p>
   </section>
 
   <div class="bar">
-    <div class="presets" role="group" aria-label="Sample companies" id="presets"></div>
+    <div class="presets" role="group" aria-label="Sample companies" id="presets"><button type="button" data-p="Growing startup" aria-pressed="true">Growing startup</button><button type="button" data-p="Small-business tool" aria-pressed="false">Small-business tool</button><button type="button" data-p="Enterprise sales" aria-pressed="false">Enterprise sales</button><button type="button" data-p="Leaky bucket" aria-pressed="false">Leaky bucket</button></div>
     <div class="actions">
       <button type="button" id="pin">Compare from here</button>
       <button type="button" id="reset">Reset</button>
       <button type="button" id="share" data-live>Copy link</button>
     </div>
+  </div>
   </div>
 
   <div class="bench">
@@ -53,11 +71,11 @@
       <figure class="sheet">
         <figcaption>
           <b>One average customer over 36 months</b>
-          <span>Gross profit after the cost of winning them. Drag the left handle to change that cost, the right one to change churn.</span>
+          <span>Drag the round handles: left for cost, right for churn.</span>
         </figcaption>
         <div class="plot"><svg id="fig-customer" role="img" aria-labelledby="fig-customer-text"></svg><div class="tip" hidden></div></div>
         <p class="sr" id="fig-customer-text"></p>
-        <dl class="block" id="block-customer"></dl>
+        <dl class="block" id="block-customer"><div><dt>Cost to win</dt><dd>$15,000</dd></div><div><dt>Gross profit per month</dt><dd>$780</dd></div><div><dt>Repaid, after churn</dt><dd>19.8 mo</dd></div><div><dt>LTV / CAC</dt><dd>3.5x</dd></div></dl>
       </figure>
       <figure class="sheet">
         <figcaption>
@@ -66,7 +84,7 @@
         </figcaption>
         <div class="plot"><svg id="fig-cash" role="img" aria-labelledby="fig-cash-text"></svg><div class="tip" hidden></div></div>
         <p class="sr" id="fig-cash-text"></p>
-        <dl class="block" id="block-cash"></dl>
+        <dl class="block" id="block-cash"><div><dt>Cash runs out</dt><dd>Month 11</dd></div><div><dt>Funds itself from</dt><dd>Month 17</dd></div><div><dt>Extra cash needed</dt><dd>$122k</dd></div><div><dt>ARR in month 36</dt><dd>$5.75M</dd></div></dl>
       </figure>
       <p class="key" id="ghost-key" hidden><i></i>Dashed line: your starting point</p>
     </div>
@@ -77,31 +95,33 @@
     </form>
   </div>
 
+  <nav class="teasers" aria-label="Go deeper" id="teasers"></nav>
 </div>
 
-<div class="wide deep">
+<div class="wide deep" data-view="stress">
   <section class="band" id="stress">
     <div class="head">
-      <h2 id="stress-title"></h2>
-      <p>A ratio built from averages hides these five things, and a template or an AI assistant covers them only if someone asks. Switch each one on or off and set its size.</p>
+      <h2 id="stress-title">If all five happen, the plan needs another $1.18M</h2>
+      <p>Averages hide these five things. Switch each one on or off and set its size.</p>
     </div>
     <div class="duo">
       <div class="effects" id="effects"></div>
       <figure class="sheet">
-        <figcaption><b>Cash balance, planned and stressed</b><span>Dashed: the plan above. Solid: with the effects you switched on.</span></figcaption>
+        <figcaption><b>Cash balance, planned and stressed</b><span>Dashed: the plan. Solid: with the effects switched on.</span></figcaption>
         <div class="plot"><svg id="fig-stress" role="img" aria-labelledby="fig-stress-text"></svg><div class="tip" hidden></div></div>
         <p class="sr" id="fig-stress-text"></p>
         <dl class="block" id="block-stress"></dl>
       </figure>
     </div>
+    <a class="onward" href="#reconcile">Next: why two tools give two ratios</a>
   </section>
 </div>
 
-<div class="wide light">
+<div class="wide light" data-view="reconcile">
   <section class="band" id="reconcile">
     <div class="head">
-      <h2 id="reconcile-title"></h2>
-      <p>Same inputs, same company. Only the method changes. If a deck, a template or an AI assistant gave you a different ratio, enter it to see which method could explain it.</p>
+      <h2 id="reconcile-title">One company, eight answers: from 2.1x to 41.6x</h2>
+      <p>Same inputs, different methods. Enter a ratio from a deck, a template or an AI assistant to see which method could explain it.</p>
     </div>
     <div class="ask">
       <label for="their">The ratio you were given</label>
@@ -110,12 +130,15 @@
     </div>
     <ol class="ratios" id="ratios"></ol>
     <p class="aside">Why check at all: in <a href="https://arxiv.org/pdf/2610.31711" target="_blank" rel="noopener">MBABench-2.0</a>, a 2026 test of AI agents on 101 financial spreadsheet tasks, the best agent passed 16%. Misread instructions and weak judgment caused far more wrong answers than building errors did.</p>
+    <a class="onward" href="#levers">Next: which lever is worth the most</a>
   </section>
+</div>
 
+<div class="wide light" data-view="levers">
   <section class="band" id="levers">
     <div class="head">
       <h2>Which lever is worth the most</h2>
-      <p>Each bar improves one input by the same percentage and leaves the rest alone. The figure is the change by month 36.</p>
+      <p>One input improves, the rest stay the same. The figure is the change by month 36.</p>
     </div>
     <div class="switches">
       <div class="seg" role="group" aria-label="Measure" id="lever-measure">
@@ -133,7 +156,7 @@
     <div>
       <div class="head">
         <h2>What has to be true</h2>
-        <p>Pick a payback target. Each line shows how far one input would have to move to reach it alone.</p>
+        <p>How far one input must move to hit a payback target alone.</p>
       </div>
       <div class="seg" role="group" aria-label="Payback target" id="target-months">
         <button type="button" data-v="12">12 months</button><button type="button" data-v="18">18 months</button><button type="button" data-v="24">24 months</button>
@@ -143,13 +166,16 @@
     <div>
       <div class="head">
         <h2>How fragile the ratio is</h2>
-        <p>LTV / CAC if both acquisition cost and monthly churn drift from today's values.</p>
+        <p>LTV / CAC if acquisition cost and churn both drift.</p>
       </div>
       <table class="grid" id="grid"></table>
       <p class="swatches"><span><i class="g3"></i>3x or more</span><span><i class="g1"></i>1x to 3x</span><span><i class="g0"></i>Below 1x, loses money</span></p>
     </div>
   </section>
+  <a class="onward" href="#method">Next: every formula and source</a>
+</div>
 
+<div class="wide light" data-view="method" id="method">
   <section class="band" id="spec">
     <div class="head">
       <h2>Every metric, with its arithmetic</h2>
@@ -214,5 +240,6 @@
 
 <script src="model.js"></script>
 <script src="app.js"></script>
+<script src="portrait.js"></script>
 </body>
 </html>
