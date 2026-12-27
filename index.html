@@ -2,30 +2,23 @@
 <html lang="en" data-show="calculator">
 <head>
 <meta charset="UTF-8">
+<!-- The page may load only its own files and may not send anything anywhere, so an invoice file cannot leave the browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Unit Economics Blueprint | B2B SaaS calculator by Oleksandra Hordieieva</title>
-<meta name="description" content="A B2B SaaS unit economics model you can drag. See when the cash runs out, stress test the plan against five effects that ratios miss, and find out why two tools give two answers. Built by Oleksandra Hordieieva.">
+<meta name="description" content="See when the cash runs out, and check your own invoices for what was never billed, billed twice or never paid. The file stays in your browser. Built by Oleksandra Hordieieva.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Unit Economics Blueprint">
-<meta property="og:description" content="The ratio looks healthy. When does the cash run out? A SaaS model with a stress test for what ratios miss.">
+<meta property="og:description" content="See when the cash runs out, and find what your invoices missed. The file stays in your browser.">
 <meta property="og:url" content="https://alessandra09.github.io/unit-economics-blueprint/">
 <meta property="og:image" content="https://alessandra09.github.io/unit-economics-blueprint/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1735c9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231735c9'/%3E%3Cpath d='M5 16h22M6 26 26 6' stroke='%23ffd24a' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/ibm-plex-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<script>
-  // Each part of the site is a view named in the address, such as #stress.
-  // Set it before the first paint. Without JavaScript every part is shown.
-  (function () {
-    const old = { targets: 'levers', spec: 'method', notes: 'method' }, name = location.hash.slice(1);
-    const view = old[name] || name, root = document.documentElement;
-    root.dataset.show = ['stress', 'reconcile', 'levers', 'method'].includes(view) ? view : 'calculator';
-    root.classList.add('js');
-  })();
-</script>
+<script src="view.js"></script>
 </head>
 <body>
 
@@ -36,8 +29,9 @@
   </div>
   <nav aria-label="Sections">
     <a href="#calculator">Calculator</a>
-    <a href="#stress">Stress test</a>
-    <a href="#reconcile">Reconcile</a>
+    <a href="#invoices">Invoices</a>
+    <a href="#stress">Stress<span class="roomy"> test</span></a>
+    <a href="#reconcile">Ratios</a>
     <a href="#levers">Levers</a>
     <a href="#method">Method</a>
   </nav>
@@ -49,11 +43,11 @@
 <div class="wide" data-view="calculator" id="calculator">
   <!-- The sample text below is replaced by app.js. It is here so the page does not jump while loading. -->
   <div class="hero">
-  <canvas id="face" role="img" aria-label="Portrait of Oleksandra Hordieieva drawn in dots"></canvas>
+  <img id="face" src="portrait.webp" width="960" height="832" alt="Portrait of Oleksandra Hordieieva">
   <section class="verdict">
     <p class="context" id="context">Sample company. Change any number to make it yours.</p>
-    <h2 id="verdict" aria-live="polite">Customers look profitable. Cash still runs out in month 11.</h2>
-    <p id="verdict-sub">LTV / CAC is 3.5x, above the usual 3x test. It needs $122k more to reach the month where it funds itself.</p>
+    <h2 id="verdict" aria-live="polite">Cash runs out in month 11</h2>
+    <p id="verdict-sub">Each customer returns 3.5x what they cost to win. The company still needs $122k more before it funds itself.</p>
   </section>
 
   <div class="bar">
@@ -96,6 +90,54 @@
   </div>
 
   <nav class="teasers" aria-label="Go deeper" id="teasers"></nav>
+</div>
+
+<div class="wide light" data-view="invoices">
+  <section class="band" id="invoices">
+    <div class="head">
+      <h2>Check your own invoices</h2>
+      <p>Load an invoice export and see what was never billed, billed twice or never paid. The file stays in this browser.</p>
+    </div>
+    <div class="drop" id="inv-drop">
+      <label class="pick"><input type="file" id="inv-file" accept=".csv,.tsv,.txt,text/csv">Choose a CSV file</label>
+      <button type="button" id="inv-paste" aria-expanded="false" aria-controls="inv-text">Paste rows</button>
+      <button type="button" id="inv-sample">See the sample</button>
+      <textarea id="inv-text" rows="5" aria-label="Paste invoice rows with their header" placeholder="Paste the rows with their header" hidden></textarea>
+    </div>
+    <p class="error" id="inv-error" role="alert" hidden></p>
+    <details class="columns" id="inv-columns"><summary>Columns and date</summary>
+      <div class="roles" id="inv-roles"></div>
+      <div class="roles"><label>Check as of<input type="date" id="inv-asof"></label><button type="button" id="inv-swap" hidden>Swap day and month</button></div>
+    </details>
+    <div id="inv-out">
+      <p class="source" id="inv-source"></p>
+      <div class="total" aria-live="polite"><h3 id="inv-total"></h3><p id="inv-lead"></p></div>
+      <div class="sums" id="inv-sums"></div>
+      <h3>Every customer, month by month</h3>
+      <div class="mapbox"><table class="map" id="inv-map"></table></div>
+      <p class="legend"><span><i class="m-ok"></i>Billed</span><span><i class="m-gap"></i>No invoice</span><span><i class="m-twice"></i>Billed twice</span><span><i class="m-dip"></i>Less than usual</span><span><i class="m-late"></i>Overdue</span></p>
+      <p class="aside" id="inv-map-note"></p>
+      <div class="lists" id="inv-lists"></div>
+      <h3>What an investor will ask next</h3>
+      <dl class="facts" id="inv-facts"></dl>
+      <div class="take">
+        <button type="button" class="main" id="inv-csv" data-live>Download the list</button>
+        <button type="button" id="inv-print" data-live>Print or save as PDF</button>
+        <button type="button" id="inv-use">Use these numbers in the calculator</button>
+      </div>
+      <p class="aside" id="inv-notes"></p>
+    </div>
+    <details><summary>How each check works</summary>
+      <ul class="rules">
+        <li><b>Maybe never billed.</b> A customer has at least four bills on a steady schedule, and one is skipped. The estimate is the lower of the bills on either side. One bill at least 25% below a steady amount is also listed.</li>
+        <li><b>Maybe billed twice.</b> The same customer and amount again under the same number, or within 7 days. Repeats already corrected by a credit note are not listed.</li>
+        <li><b>Overdue.</b> No paid date and the due date has passed. Part payments are not seen.</li>
+        <li><b>Customers lost.</b> A steady schedule stops for more than 1.6 times its usual interval. Lost customers are divided by all customer months in the file.</li>
+        <li><b>Limits.</b> These are questions to check, not proof. One-off sales and customers with fewer than four bills cannot show a gap.</li>
+      </ul>
+    </details>
+    <a class="onward" href="#stress">Next: what else can go wrong with the cash</a>
+  </section>
 </div>
 
 <div class="wide deep" data-view="stress">
@@ -240,6 +282,7 @@
 
 <script src="model.js"></script>
 <script src="app.js"></script>
-<script src="portrait.js"></script>
+<script src="invoices.js"></script>
+<script src="check.js"></script>
 </body>
 </html>

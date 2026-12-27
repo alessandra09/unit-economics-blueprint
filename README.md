@@ -7,16 +7,19 @@ A B2B SaaS unit economics model you can drag. It answers four questions a founde
 3. Which lever is worth the most in cash or ARR by month 36?
 4. What would have to change to hit a 12, 18 or 24 month payback?
 
-The start page holds only the calculator. Stress test, Reconcile, Levers and Method open as separate views from the menu, and each has its own address, such as `#stress`.
+It also checks a real invoice file for money that was missed.
 
-Two parts go beyond the usual calculator:
+The start page holds only the calculator. Invoices, Stress test, Ratios, Levers and Method open as separate views from the menu, and each has its own address, such as `#stress`.
 
+Three parts go beyond the usual calculator:
+
+- **Invoices.** Load a CSV export or paste rows. The page lists bills that may never have been sent, bills sent twice and overdue bills, each with its amount. It also measures customer concentration, days late and real churn, and can pass the averages to the calculator. The file is read in the browser: a Content Security Policy in `index.html` blocks every outgoing request, and nothing from the file is stored except the averages you choose to pass on.
 - **Stress test.** Five effects that averages hide: AI usage cost, unbilled revenue, late payment, early churn and losing the biggest customer. Each has a switch, a size and its own cost in cash.
-- **Reconcile.** One company gives eight LTV / CAC ratios depending on the method. Enter the ratio you were given to see which method could explain it.
+- **Ratios.** One company gives eight LTV / CAC ratios depending on the method. Enter the ratio you were given to see which method could explain it.
 
 **Live:** https://alessandra09.github.io/unit-economics-blueprint/
 
-![The calculator showing a company that passes the 3x LTV / CAC test but runs out of cash in month 11](og.png)
+![A cash balance that falls below zero in month 11, with a portrait of Oleksandra Hordieieva](og.png)
 
 The example companies are illustrative, not real.
 
@@ -25,9 +28,10 @@ The example companies are illustrative, not real.
 - `model.js` holds every calculation as a pure function, separate from the page.
 - `tests/reference_model.py` is a second model that shares no code with the first. It tracks each monthly cohort separately with exact fractions and compares 26 outputs, including every stress test and ratio method, across 300 random companies.
 - `tests/model.test.js` covers hand-checked values and accounting identities.
+- `tests/invoices.test.js` plants known faults in 200 random companies and checks that `invoices.js` finds exactly those amounts. It also covers date, number and currency formats.
 
 ```
-node --test tests/model.test.js
+node --test tests/model.test.js tests/invoices.test.js
 python3 tests/reference_model.py
 ```
 
@@ -57,7 +61,3 @@ Benchmark medians come from the [2025 SaaS Performance Metrics Benchmarks](https
 ## Run it
 
 Open `index.html` in a browser. No build step and no dependencies. Fonts (IBM Plex, [SIL Open Font License](fonts/LICENSE.txt)) are served from this repository, so the page makes no requests to other sites.
-
-The portrait on the start page is drawn by `portrait.js` from a grid of dot sizes. No photograph is stored here.
-
-Built by Oleksandra Hordieieva, Financial and Revenue Operations Analyst. [LinkedIn](https://www.linkedin.com/in/oleksandra-hordieieva-41b143210/)
