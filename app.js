@@ -438,20 +438,17 @@
   };
   const best = (list, k) => list.slice().sort((a, b) => b[k] - a[k]);
 
+  // One short finding, then one sentence that explains it.
   function verdict(r) {
-    const { u, co } = r;
-    if (u.gp <= 0) return ['Every customer costs more to serve than they pay.', `Revenue is ${money(u.arpa)} a month per customer and cost to serve is ${money(u.cogs)}. More sales make this worse, so fix price or cost to serve first.`];
-    const passes = u.ltvCac >= 3;
-    if (co.cashOut !== null) {
-      const need = co.stillBurning ? `Still burning cash in month 36, it is ${short(co.gap)} short by then.` : `It needs ${short(co.gap)} more to reach the month where it funds itself.`;
-      return [passes ? `Customers look profitable. Cash still runs out in month ${co.cashOut}.` : `Cash runs out in month ${co.cashOut}. Customers return too little.`,
-        `LTV / CAC is ${times(u.ltvCac)}, ${passes ? 'above' : 'below'} the usual 3x test. ${need}`];
-    }
-    if (r.repaid === null) return ['Customers leave before they pay for themselves.', `Winning one costs ${money(u.cac)}, and churn of ${pct(input.churn)} a month ends the relationship too early.`];
-    if (!passes) return [`The cash lasts, but customers return only ${times(u.ltvCac)} their cost.`, `The usual test is 3x. At ${pct(input.churn)} monthly churn this company stops growing at about ${group(u.ceiling)} customers.`];
-    if (co.stillBurning) return ['Customers are profitable. The company is not there yet.', `Cash lasts through month 36 but is still falling, with ${short(co.endCash)} left.`];
-    const when = co.selfFunding === 1 ? 'Cash flow is already positive' : `Cash flow turns positive in month ${co.selfFunding}`;
-    return [`Customers return ${times(u.ltvCac)} their cost, and the cash holds up.`, `${when}, and the balance never falls below ${short(co.low.cash)}.`];
+    const { u, co } = r, back = times(u.ltvCac), passes = u.ltvCac >= 3;
+    if (u.gp <= 0) return ['Every sale loses money', `A customer pays ${money(u.arpa)} a month and costs ${money(u.cogs)} to serve. Fix the price or the cost to serve first.`];
+    const each = passes ? `Each customer returns ${back} what they cost to win.` : `Customers return only ${back} what they cost to win. The usual test is 3x.`;
+    if (co.cashOut !== null) return [`Cash runs out in month ${co.cashOut}`,
+      `${each} ${passes ? 'The company still' : 'It'} ${co.stillBurning ? `is ${short(co.gap)} short by month 36` : `needs ${short(co.gap)} more before it funds itself`}.`];
+    if (r.repaid === null) return ['Customers leave too early', `Winning one costs ${money(u.cac)}. With ${pct(input.churn)} lost every month, they go before they pay it back.`];
+    if (!passes) return ['Cash lasts, growth stalls', `${each} At this churn the company stops growing at about ${group(u.ceiling)} customers.`];
+    if (co.stillBurning) return ['Cash lasts, but still falls', `${each} There is ${short(co.endCash)} left in month 36.`];
+    return ['The cash holds up', `${each} ${co.selfFunding === 1 ? 'Cash flow is already positive' : `Cash flow turns positive in month ${co.selfFunding}`}, and the balance stays above ${short(co.low.cash)}.`];
   }
 
   const was = (r, f) => { if (!r.ghost) return ''; const a = f(r), b = f(r.ghost); return a === b ? '' : `<span class="was">was ${b}</span>`; };
@@ -502,16 +499,17 @@
       }).join('') + '</tr>').join('') + '</tbody>';
   }
 
-  // Three findings from the other views, as links.
+  // The other views, as links.
   function teasers(r) {
     const hit = M.stress(input, wanted()).gap - r.co.gap, top = best(M.levers(input, 0.1), 'cash')[0];
     const all = M.shortcuts(input).map(x => x.value).filter(v => v > 0);
     const cards = [
+      ['invoices', 'Your invoices', 'Load a file. See what was never billed, billed twice or never paid.'],
       ['stress', hit > 0 ? '+' + short(hit) : 'Stress it', hit > 0 ? 'extra cash needed if late payment, AI costs and three other hidden risks all happen' : 'See what late payment, AI costs and three other hidden risks do to cash'],
       ['reconcile', all.length > 1 ? `${times(Math.min(...all))} to ${times(Math.max(...all))}` : 'Compare', 'the LTV / CAC range for this company, depending on the method'],
       ['levers', '+' + short(top.cash), `cash by month 36 from one 10% change: ${LEVER[top.key][0].toLowerCase()}`]
     ];
-    $('teasers').innerHTML = cards.map(([v, big, text]) => `<a href="#${v}"><strong>${big}</strong><span>${text}</span><em>${{ stress: 'Stress test', reconcile: 'Reconcile', levers: 'Levers' }[v]}</em></a>`).join('');
+    $('teasers').innerHTML = cards.map(([v, big, text]) => `<a href="#${v}"${v === 'invoices' ? ' class="first"' : ''}><strong>${big}</strong><span>${text}</span><em>${{ invoices: 'Check them', stress: 'Stress test', reconcile: 'Ratios', levers: 'Levers' }[v]}</em></a>`).join('');
   }
   function levers() {
     const list = best(M.levers(input, ui.step), ui.measure), k = ui.measure, max = Math.max(...list.map(l => Math.abs(l[k])), 1);
@@ -581,6 +579,15 @@
   setTimeout(() => { drawn = true; }, 1400);
   let width = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(document.activeElement); } });
+  // Averages measured from an invoice file. The file itself is never stored.
+  addEventListener('invoice-numbers', e => {
+    const d = e.detail, next = Object.assign({}, input);
+    next.acv = tidy(FIELD.acv, d.acv);
+    next.customers = clamp(FIELD.customers, Math.round(d.customers));
+    if (d.churn) next.churn = tidy(FIELD.churn, d.churn);
+    base = input; input = next;
+    location.hash = '#calculator';
+  });
   function route() {
     const old = { targets: 'levers', spec: 'method', notes: 'method' }, name = location.hash.slice(1), view = old[name] || name;
     const links = [...document.querySelectorAll('.top nav a')], link = links.find(a => a.hash === '#' + view) || links[0];
