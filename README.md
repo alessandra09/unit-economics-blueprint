@@ -19,7 +19,7 @@ Three parts go beyond the usual calculator:
 
 **Live:** https://alessandra09.github.io/unit-economics-blueprint/
 
-![A cash balance that falls below zero in month 11, with a portrait of Oleksandra Hordieieva](og.png)
+![Will your cash last? A cash balance that falls below zero in month 11, with a portrait of Oleksandra Hordieieva](og.png)
 
 The example companies are illustrative, not real.
 

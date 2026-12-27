@@ -440,19 +440,19 @@
   };
   const best = (list, k) => list.slice().sort((a, b) => b[k] - a[k]);
 
-  // One short finding, then one sentence that explains it.
-  function verdict(r) {
+  // The answer to "Will your cash last?", then one sentence that explains it.
+  function verdict(r, who) {
     const { u, co } = r, passes = u.ltvCac >= 3;
     // 2.97x would round to 3.0x and seem to pass.
     const back = !passes && u.ltvCac >= 2.95 ? (Math.floor(u.ltvCac * 100) / 100).toFixed(2) + 'x' : times(u.ltvCac);
-    if (u.gp <= 0) return ['Every sale loses money', `A customer pays ${money(u.arpa)} a month and costs ${money(u.cogs)} to serve. Fix the price or the cost to serve first.`];
+    if (u.gp <= 0) return [`${who} loses money on every sale.`, `A customer pays ${money(u.arpa)} a month and costs ${money(u.cogs)} to serve. Fix the price or the cost to serve first.`];
     const each = passes ? `Each customer returns ${back} what they cost to win.` : `Customers return only ${back} what they cost to win. The usual test is 3x.`;
-    if (co.cashOut !== null) return [`Cash runs out in month ${co.cashOut}`,
+    if (co.cashOut !== null) return [`${who} runs out in month ${co.cashOut}.`,
       `${each} The company ${co.stillBurning ? `is still ${short(co.gap)} short in month 36` : `${passes ? 'still ' : ''}needs ${short(co.gap)} more before it funds itself`}.`];
-    if (r.repaid === null) return ['Customers leave too early', `Winning one costs ${money(u.cac)}. With ${pct(input.churn)} lost every month, they go before they pay it back.`];
-    if (!passes) return ['Cash lasts, growth stalls', `${each} At this churn the company stops growing at about ${group(u.ceiling)} customers.`];
-    if (co.stillBurning) return ['Cash lasts, but still falls', `${each} There is ${short(co.endCash)} left in month 36.`];
-    return ['The cash holds up', `${each} ${co.selfFunding === 1 ? 'Cash flow is already positive' : `Cash flow turns positive in month ${co.selfFunding}`}, and the balance stays above ${short(co.low.cash)}.`];
+    if (r.repaid === null) return ['The cash lasts, but customers leave too early.', `Winning one costs ${money(u.cac)}. With ${pct(input.churn)} lost every month, they go before they pay it back.`];
+    if (!passes) return ['The cash lasts, but growth will stall.', `${each} At this churn the company stops growing at about ${group(u.ceiling)} customers.`];
+    if (co.stillBurning) return ['It lasts three years, but it is still falling.', `${each} There is ${short(co.endCash)} left in month 36.`];
+    return ['Yes. The cash holds up.', `${each} ${co.selfFunding === 1 ? 'Cash flow is already positive' : `Cash flow turns positive in month ${co.selfFunding}`}, and the balance stays above ${short(co.low.cash)}.`];
   }
 
   const was = (r, f) => { if (!r.ghost) return ''; const a = f(r), b = f(r.ghost); return a === b ? '' : `<span class="was">was ${b}</span>`; };
@@ -539,7 +539,7 @@
   /* ---------- render ---------- */
   const results = i => ({ u: M.unit(i), co: M.company(i), curve: M.customerCurve(i, 36), repaid: M.crossing(M.customerCurve(i, M.LIFETIME_CAP)) });
   function conclude(r) {
-    const [h, p] = verdict(r);
+    const [h, p] = verdict(r, Object.values(PRESETS).some(x => same(input, x)) || frame ? 'This sample company' : 'Your company');
     if ($('verdict').textContent !== h) $('verdict').textContent = h;
     $('verdict-sub').textContent = p;
   }
@@ -557,7 +557,7 @@
     syncForm(skip);
     if (!drag || innerWidth > 1100) conclude(r);
     const sample = Object.keys(PRESETS).find(p => same(input, PRESETS[p]));
-    if (!frame) $('context').textContent = sample ? 'Sample company. Change any number to make it yours.' : 'Your numbers.';
+    if (!frame) $('context').textContent = 'B2B SaaS calculator. ' + (sample ? 'Change any number to make it yours.' : 'Your numbers.');
     drawCustomer(r); drawCash(r); drawStress(r); ratios();
     $('ghost-key').hidden = !r.ghost;
     const repaid = x => x.repaid === null ? 'Never' : x.repaid.toFixed(1) + ' mo';
