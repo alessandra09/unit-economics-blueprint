@@ -56,11 +56,11 @@
 
   // Five effects the ratios leave out: key, title, explanation, min, max, step, start, slider label, format
   const EFFECTS = [
-    ['aiCost', 'AI usage eats margin', 'Customers use AI features more, the price stays flat.', 0, 0.3, 0.01, 0.06, 'Share of revenue', v => pct(v, 0)],
-    ['leakage', 'Revenue never gets billed', 'Missed renewals, wrong rates, failed payments.', 0, 0.15, 0.005, 0.03, 'Share of revenue', v => pct(v)],
-    ['lateDays', 'Customers pay late', 'The invoice is out, the cash is not in.', 0, 120, 5, 30, 'Days late', v => Math.round(v) + ' days'],
-    ['earlyChurn', 'New customers leave faster', 'Extra losses in the first three months, on top of your rate.', 1, 6, 0.5, 3, 'Times normal churn', v => v.toFixed(1) + 'x'],
-    ['bigExit', 'The biggest customer leaves', 'One contract ends in month 6.', 0, 0.5, 0.01, 0.1, "Share of today's revenue", v => pct(v, 0)]
+    ['aiCost', 'AI usage eats margin', 'Customers use AI features more, the price stays flat.', 0, 0.3, 0.01, 0.06, 'Share of revenue', v => pct(v, 0) + ' of revenue'],
+    ['leakage', 'Revenue never gets billed', 'Missed renewals, wrong rates, failed payments.', 0, 0.15, 0.005, 0.03, 'Share of revenue', v => pct(v) + ' of revenue'],
+    ['lateDays', 'Customers pay late', 'The invoice is out, the cash is not in.', 0, 120, 5, 30, 'Days late', v => Math.round(v) + ' days late'],
+    ['earlyChurn', 'New customers leave faster', 'Extra losses in the first three months, on top of your rate.', 1, 6, 0.5, 3, 'Times normal churn', v => v.toFixed(1) + 'x your churn'],
+    ['bigExit', 'The biggest customer leaves', 'One contract ends in month 6.', 0, 0.5, 0.01, 0.1, "Share of today's revenue", v => pct(v, 0) + ' of revenue']
   ].map(([key, title, why, min, max, step, start, label, format]) => ({ key, title, why, min, max, step, start, label, format }));
   const NONE = { aiCost: 0, leakage: 0, lateDays: 0, earlyChurn: 1, bigExit: 0 };
   const effect = Object.fromEntries(EFFECTS.map(e => [e.key, { on: true, size: e.start }]));
@@ -95,8 +95,8 @@
     <input type="text" inputmode="decimal" id="n-${f.key}">
     <input type="range" id="r-${f.key}" min="0" max="1000" step="1" aria-label="${f.label}"></div>`).join('')}</fieldset>`).join('');
   $('effects').innerHTML = EFFECTS.map(e => `<div class="effect"><label class="switch"><input type="checkbox" id="on-${e.key}" checked><span></span><b>${e.title}</b></label>
-    <p>${e.why}</p><div class="field"><label for="size-${e.key}">${e.label}</label><output id="out-${e.key}"></output>
-    <input type="range" id="size-${e.key}" min="${e.min}" max="${e.max}" step="${e.step}" value="${e.start}"></div><p class="hit" id="hit-${e.key}"></p></div>`).join('');
+    <p>${e.why}</p><div class="field"><output id="out-${e.key}"></output><span class="hit" id="hit-${e.key}"></span>
+    <input aria-label="${e.title}: ${e.label.toLowerCase()}"  type="range" id="size-${e.key}" min="${e.min}" max="${e.max}" step="${e.step}" value="${e.start}"></div></div>`).join('');
   $('presets').innerHTML = Object.keys(PRESETS).map(p => `<button type="button" data-p="${p}">${p}</button>`).join('');
 
   const toSlider = (f, v) => 1000 * Math.pow((v - f.min) / (f.max - f.min), 1 / f.pow);
@@ -222,7 +222,7 @@
       <pattern id="${id}-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--red)" opacity=".2"/><path d="M0 0V8" stroke="var(--red)" stroke-width="2.4"/></pattern>
       <clipPath id="${id}-a"><rect width="${s.W}" height="${Math.max(0, zero)}"/></clipPath>
       <clipPath id="${id}-b"><rect y="${zero}" width="${s.W}" height="${Math.max(0, s.H - zero)}"/></clipPath></defs>
-      <path d="${d}" fill="var(--blue)" opacity=".5" clip-path="url(#${id}-a)"/>
+      <path d="${d}" fill="var(--blue)" opacity=".85" clip-path="url(#${id}-a)"/>
       <path d="${d}" fill="url(#${id}-h)" opacity=".75" clip-path="url(#${id}-b)"/>`;
   }
   const monthAxis = (s, y) => [0, 6, 12, 18, 24, 30, 36].map(m => text(s.x(m), y, m, m === 0 ? 'start' : m === 36 ? 'end' : 'middle')).join('');
@@ -231,7 +231,9 @@
   const live = {};
 
   function drawCustomer(r) {
-    const svg = $('fig-customer'), c = r.curve, g = r.ghost && r.ghost.curve;
+    const svg = $('fig-customer');
+    if (!svg.clientWidth) return; // this view is hidden
+    const c = r.curve, g = r.ghost && r.ghost.curve;
     const all = g ? c.concat(g) : c;
     const cac = -Math.min(...all);
     let hi = Math.max(...all, cac * 0.35), lo = -cac;
@@ -275,7 +277,7 @@
     }
     o += monthAxis(s, s.H - 14);
     o += `<path class="${drawn ? '' : 'draw'}" pathLength="1" d="${path(pts)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
-    const handle = (k, x, y) => `<g class="handle" data-h="${k}"><circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="ring" cx="${x}" cy="${y}" r="13" fill="none" stroke="var(--ink)"/><circle cx="${x}" cy="${y}" r="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/></g>`;
+    const handle = (k, x, y) => `<g class="handle" data-h="${k}"><circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="ring" cx="${x}" cy="${y}" r="13" fill="none" stroke="var(--pop)"/><circle cx="${x}" cy="${y}" r="8" fill="var(--paper)" stroke="var(--pop)" stroke-width="3"/></g>`;
     o += handle('cac', s.x(0), bottom) + handle('end', s.x(36), endY);
     svg.innerHTML = o + '<g class="cross"></g>';
     $('fig-customer-text').textContent = `Chart: starts at minus ${money(r.u.cac)}, ${r.repaid !== null && r.repaid <= 36 ? 'repaid after ' + r.repaid.toFixed(1) + ' months' : 'not repaid within 36 months'}, ends month 36 at ${money(end)}.`;
@@ -286,7 +288,9 @@
     cashPlot('cash', r.co, g);
   }
   function cashPlot(name, co, g) {
-    const svg = $('fig-' + name), v = co.rows.map(x => x.cash);
+    const svg = $('fig-' + name);
+    if (!svg.clientWidth) return; // this view is hidden
+    const v = co.rows.map(x => x.cash);
     const all = (g ? v.concat(g) : v).concat(0);
     const top = Math.max(...all), low = Math.min(...all), span = (top - low) || 1;
     const s = scale(svg, { l: 18, r: 18, t: 34, b: 38 }, low - span * 0.14, top);
@@ -328,7 +332,7 @@
       $('size-' + e.key).style.setProperty('--p', (st.size - e.min) / (e.max - e.min) * 100 + '%');
       $('size-' + e.key).setAttribute('aria-valuetext', e.format(st.size));
       $('size-' + e.key).closest('.effect').classList.toggle('off', !st.on);
-      $('hit-' + e.key).textContent = Math.round(hit) <= 0 ? 'Alone: no change to the cash low point' : `Alone: cash low point falls by ${short(hit)}`;
+      $('hit-' + e.key).textContent = Math.round(hit) <= 0 ? 'no effect alone' : `-${short(hit)} alone`;
     }
   }
 
@@ -432,28 +436,22 @@
     serve: ['Cut cost to serve', ''],
     fixed: ['Cut product and overhead', '']
   };
-  const DOING = {
-    price: 'raising price for new customers (if win rates hold)', efficiency: 'winning more deals from the same spend', churn: 'losing fewer customers',
-    expansion: 'expanding existing accounts', serve: 'cutting cost to serve', fixed: 'cutting product and overhead'
-  };
   const best = (list, k) => list.slice().sort((a, b) => b[k] - a[k]);
 
   function verdict(r) {
     const { u, co } = r;
     if (u.gp <= 0) return ['Every customer costs more to serve than they pay.', `Revenue is ${money(u.arpa)} a month per customer and cost to serve is ${money(u.cogs)}. More sales make this worse, so fix price or cost to serve first.`];
-    const top = best(M.levers(input, 0.1), 'cash')[0];
-    const tail = `The strongest 10% improvement is ${DOING[top.key]}, worth ${short(top.cash)} by month 36.`;
     const passes = u.ltvCac >= 3;
     if (co.cashOut !== null) {
       const need = co.stillBurning ? `Still burning cash in month 36, it is ${short(co.gap)} short by then.` : `It needs ${short(co.gap)} more to reach the month where it funds itself.`;
       return [passes ? `Customers look profitable. Cash still runs out in month ${co.cashOut}.` : `Cash runs out in month ${co.cashOut}. Customers return too little.`,
-        `LTV / CAC is ${times(u.ltvCac)}, ${passes ? 'above' : 'below'} the usual 3x test. ${need} ${tail}`];
+        `LTV / CAC is ${times(u.ltvCac)}, ${passes ? 'above' : 'below'} the usual 3x test. ${need}`];
     }
-    if (r.repaid === null) return ['Customers leave before they pay for themselves.', `Winning one costs ${money(u.cac)}, and churn of ${pct(input.churn)} a month ends the relationship too early. ${tail}`];
-    if (!passes) return [`The cash lasts, but customers return only ${times(u.ltvCac)} their cost.`, `The usual test is 3x. At ${pct(input.churn)} monthly churn this company stops growing at about ${group(u.ceiling)} customers. ${tail}`];
-    if (co.stillBurning) return ['Customers are profitable. The company is not there yet.', `Cash lasts through month 36 but is still falling, with ${short(co.endCash)} left. ${tail}`];
+    if (r.repaid === null) return ['Customers leave before they pay for themselves.', `Winning one costs ${money(u.cac)}, and churn of ${pct(input.churn)} a month ends the relationship too early.`];
+    if (!passes) return [`The cash lasts, but customers return only ${times(u.ltvCac)} their cost.`, `The usual test is 3x. At ${pct(input.churn)} monthly churn this company stops growing at about ${group(u.ceiling)} customers.`];
+    if (co.stillBurning) return ['Customers are profitable. The company is not there yet.', `Cash lasts through month 36 but is still falling, with ${short(co.endCash)} left.`];
     const when = co.selfFunding === 1 ? 'Cash flow is already positive' : `Cash flow turns positive in month ${co.selfFunding}`;
-    return [`Customers return ${times(u.ltvCac)} their cost, and the cash holds up.`, `${when}, and the balance never falls below ${short(co.low.cash)}. ${tail}`];
+    return [`Customers return ${times(u.ltvCac)} their cost, and the cash holds up.`, `${when}, and the balance never falls below ${short(co.low.cash)}.`];
   }
 
   const was = (r, f) => { if (!r.ghost) return ''; const a = f(r), b = f(r.ghost); return a === b ? '' : `<span class="was">was ${b}</span>`; };
@@ -504,6 +502,17 @@
       }).join('') + '</tr>').join('') + '</tbody>';
   }
 
+  // Three findings from the other views, as links.
+  function teasers(r) {
+    const hit = M.stress(input, wanted()).gap - r.co.gap, top = best(M.levers(input, 0.1), 'cash')[0];
+    const all = M.shortcuts(input).map(x => x.value).filter(v => v > 0);
+    const cards = [
+      ['stress', hit > 0 ? '+' + short(hit) : 'Stress it', hit > 0 ? 'extra cash needed if late payment, AI costs and three other hidden risks all happen' : 'See what late payment, AI costs and three other hidden risks do to cash'],
+      ['reconcile', all.length > 1 ? `${times(Math.min(...all))} to ${times(Math.max(...all))}` : 'Compare', 'the LTV / CAC range for this company, depending on the method'],
+      ['levers', '+' + short(top.cash), `cash by month 36 from one 10% change: ${LEVER[top.key][0].toLowerCase()}`]
+    ];
+    $('teasers').innerHTML = cards.map(([v, big, text]) => `<a href="#${v}"><strong>${big}</strong><span>${text}</span><em>${{ stress: 'Stress test', reconcile: 'Reconcile', levers: 'Levers' }[v]}</em></a>`).join('');
+  }
   function levers() {
     const list = best(M.levers(input, ui.step), ui.measure), k = ui.measure, max = Math.max(...list.map(l => Math.abs(l[k])), 1);
     $('lever-list').innerHTML = list.map(l => `<li><div><b>${LEVER[l.key][0]}</b><small>${LEVER[l.key][1]}</small></div><div class="track"><i style="width:${Math.max(0, l[k]) / max * 72}%"></i><span>${Math.round(l[k]) === 0 ? 'No effect' : (l[k] > 0 ? '+' : '') + short(l[k])}</span></div></li>`).join('');
@@ -555,6 +564,9 @@
     $('block-cash').innerHTML = cell(r, 'Cash runs out', out) + cell(r, 'Funds itself from', x => x.co.selfFunding === null ? 'After 36' : 'Month ' + x.co.selfFunding) +
       cell(r, 'Extra cash needed', x => x.co.gap ? short(x.co.gap) : 'None') + cell(r, 'ARR in month 36', x => short(x.co.endArr));
     $('readout').innerHTML = `<div>LTV / CAC<b>${times(r.u.ltvCac)}</b></div><div>Repaid<b>${repaid(r)}</b></div><div>Cash runs out<b>${out(r)}</b></div>`;
+    const name = sample ? sample + ', sample' : 'Your numbers';
+    if (!frame) $('strip').innerHTML = `<b>${name}</b><span>LTV / CAC <b>${times(r.u.ltvCac)}</b></span><span>Repaid <b>${repaid(r)}</b></span><span>Cash runs out <b>${out(r).toLowerCase().replace('lasts', 'no')}</b></span>`;
+    teasers(r);
     levers(); needs(r); grid(r); ledger(r);
     $('spec-list').innerHTML = specs(r).map(([n, f, how, ref, ok]) => `<article><h3>${n}</h3><div class="v">${f(r)}${was(r, f)}</div><div class="f">${how}</div><div class="r ${ok === false ? 'miss' : ''}">${ok === null ? '' : `<b>${ok ? 'Meets' : 'Misses'}</b> `}${ref}</div></article>`).join('');
     document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', same(input, PRESETS[b.dataset.p])));
@@ -566,9 +578,24 @@
   base = PRESETS[FIRST];
   input = load() || base;
   applied = wanted();
-  render();
   setTimeout(() => { drawn = true; }, 1400);
   let width = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(document.activeElement); } });
-  addEventListener('hashchange', () => { const i = load(); if (i) { input = i; render(); } });
+  function route() {
+    const old = { targets: 'levers', spec: 'method', notes: 'method' }, name = location.hash.slice(1), view = old[name] || name;
+    const links = [...document.querySelectorAll('.top nav a')], link = links.find(a => a.hash === '#' + view) || links[0];
+    document.documentElement.dataset.show = link.hash.slice(1);
+    links.forEach(a => a === link ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    document.title = (link === links[0] ? '' : link.textContent + ' | ') + TITLE;
+  }
+  const TITLE = document.title;
+  route();
+  render();
+  if (location.hash) requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }));
+  addEventListener('hashchange', () => {
+    hideTips(); route();
+    if (location.hash.startsWith('#m=')) input = load() || input;
+    render();
+    scrollTo({ top: 0, behavior: 'instant' });
+  });
 })();
