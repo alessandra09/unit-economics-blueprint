@@ -42,7 +42,7 @@ a:hover{text-decoration-color:currentColor}
 #calculator{position:relative}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,38%);grid-template-rows:1fr auto;gap:0 20px}
 .verdict,.bar{grid-column:1}
-#face{display:none;grid-area:1/2/3/3;align-self:end;justify-self:center;width:100%;max-width:420px;aspect-ratio:120.5/103.92;margin-top:-90px}
+#face{display:none;grid-area:1/2/3/3;align-self:end;justify-self:center;width:100%;max-width:420px;aspect-ratio:144.5/124.71;margin-top:-90px}
 .js #face{display:block}
 .verdict{display:flex;flex-direction:column;justify-content:flex-end;padding-block:clamp(14px,2.2vw,30px) clamp(18px,2.2vw,28px)}
 .verdict h2{font:500 clamp(31px,3.6vw,54px)/1.06 var(--serif);letter-spacing:-.02em;max-width:20ch;text-wrap:balance}
