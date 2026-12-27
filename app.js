@@ -238,7 +238,7 @@
     const cac = -Math.min(...all);
     let hi = Math.max(...all, cac * 0.35), lo = -cac;
     if (drag) { lo = drag.lo; hi = drag.hi; }
-    const s = scale(svg, { l: 42, r: 46, t: 30, b: 74 }, lo, hi);
+    const s = scale(svg, { l: 58, r: 46, t: 30, b: 74 }, lo, hi);
     live.customer = { s, lo, hi };
     const zero = s.y(0), pts = c.map((v, m) => [s.x(m), s.y(v)]);
     const end = c[36], endY = s.y(end), bottom = s.y(c[0]);
